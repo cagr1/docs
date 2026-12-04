@@ -1,159 +1,57 @@
 ---
-title: "Sandbox: Isolated Git Worktrees for Safe Task Execution"
+title: "Worktrees and execution boundaries"
 sidebarTitle: "Sandbox"
-description: "Learn how OrchestOS uses isolated git worktrees for every task run, ensuring failures never leave partial or broken writes on your main branch."
+description: "Isolate task changes, preserve failed work, and understand credential handling."
 ---
 
-Every task in OrchestOS runs inside an isolated git worktree — a separate checkout of your repository that shares the object store with your main branch but has its own working directory. The LLM writes files, checks run, and the QA LLM evaluates the result, all inside that worktree. Only when every gate passes does OrchestOS fast-forward-merge the worktree branch back to your main branch. If anything fails — a contract violation, a failed typecheck, a rejected acceptance criterion — the worktree is discarded. Your main branch never sees a partial result.
+In a git project, automatic sandbox selection uses a worktree when it can resolve a base branch. The executor and checks work in that separate checkout. Successful verification leads to a commit and merge back to the base branch.
 
-## How the worktree is created
+## Sandbox selection
 
-When OrchestOS starts a task, it sets up an isolated sandbox before any LLM call is made. It:
-
-1. Verifies the project is a git repository.
-2. Creates a new branch named `orchestos/<task-id>/<timestamp>` from your base branch.
-3. Adds a worktree at `.orchestos/worktrees/<task-id>-<timestamp>` pointing to that branch.
-4. Directs all subsequent file operations — context loading, LLM writes, and checks — to that worktree path.
-
-Your working directory is never touched until the merge step.
-
-## End-to-end flow
-
-```text
-┌─────────────────────────────────────────────────────────────────┐
-│                          TASK START                             │
-│  tasks.yaml declares output[], checks[], acceptance_criteria[]  │
-└──────────────────────────────┬──────────────────────────────────┘
-                               │
-                               ▼
-                 ┌─────────────────────────┐
-                 │  git worktree created   │
-                 │  branch: orchestos/<id> │
-                 │  isolated from main     │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │  snapshot_before taken  │
-                 │  (SHA-1 hash per file)  │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │      LLM call           │
-                 │  writes files inside    │
-                 │  worktree only          │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │   contract check        │◄── any write outside output[]?
-                 │   output[] enforced     │         │
-                 └────────────┬────────────┘         │ VIOLATION
-                              │ PASS                 ▼
-                              │            ┌──────────────────────┐
-                              │            │  worktree discarded  │
-                              │            │  task → failed       │
-                              │            └──────────────────────┘
-                              ▼
-                 ┌─────────────────────────┐
-                 │  deterministic checks   │◄── typecheck / tests fail?
-                 │  checks[] shell cmds    │         │
-                 └────────────┬────────────┘         │ FAIL
-                              │ PASS                 ▼
-                              │            ┌──────────────────────┐
-                              │            │  files reverted      │
-                              │            │  task → retry        │
-                              │            └──────────────────────┘
-                              ▼
-                 ┌─────────────────────────┐
-                 │     QA LLM call         │◄── acceptance_criteria fail?
-                 │  evaluates each         │         │
-                 │  acceptance criterion   │         │ FAIL
-                 └────────────┬────────────┘         ▼
-                              │ PASS       ┌──────────────────────┐
-                              │            │  files reverted      │
-                              │            │  task → retry/perm   │
-                              │            └──────────────────────┘
-                              ▼
-                 ┌─────────────────────────┐
-                 │  snapshot_after taken   │
-                 │  merge --ff-only        │
-                 │  to base branch         │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │  worktree cleaned up    │
-                 │  task → done            │
-                 └─────────────────────────┘
+```bash
+orchestos task run ./my-project --id add-button --sandbox worktree
 ```
 
-## Merge strategy
+`--sandbox auto` is the default. `--sandbox cwd` writes directly in the project. A non-git directory falls back to `cwd` with a warning, so isolation is not guaranteed for every invocation.
 
-On QA pass, OrchestOS merges using `--ff-only` (fast-forward only). This keeps the history linear — the worktree's commits appear directly on the base branch with no merge commit. If the base branch has diverged since the worktree was created, OrchestOS attempts a rebase of the worktree branch before retrying the fast-forward merge.
+Worktree setup requires a clean working tree, apart from runtime files and configured derived files. In the dashboard, **Commit & Run** lets you select dirty files to commit before launching. Check that selection before accepting it.
 
-On any failure, the worktree directory is removed and the branch is deleted. No uncommitted state escapes.
+Worktrees live under `.orchestos/worktrees/` on task branches. Setup can link the project's `node_modules` and run a configured setup script so verification has dependencies available.
 
-## Snapshot evidence
+## Merge behavior
 
-Before the LLM writes anything, OrchestOS takes a `snapshot_before`: a SHA-1 hash of every file in `output[]` (or `'absent'` if the file does not yet exist). After a successful QA pass it takes a `snapshot_after`. Both snapshots are stored in the SQLite run record.
+The merge path collects effective output changes, creates a task commit, and advances the base branch. It can rebase when the base has moved. The code also handles squash merging when a fast-forward path does not apply; it does not promise that every merge uses `--ff-only`.
 
-This gives you a complete audit trail:
+If integration conflicts, the attempt stays recoverable. Resolve the reported conflict rather than deleting the retained worktree.
 
-- You can verify that a specific file was changed by a specific task.
-- You can detect if a file was touched by something outside OrchestOS between runs.
-- `orchestos runs --detail <run-id>` shows the before/after snapshot and the full file diff.
+## Failed and interrupted attempts
 
-## Debugging failures with --keep-worktree
+Failed checks, QA rejections, and interrupted execution preserve the worktree when recovery information is available. `resume` records its path, branch, base, and optional CLI session ID. A later attempt can reopen it instead of starting from scratch.
 
-By default a failed worktree is discarded immediately. To inspect the state after a failure — for example to understand why a typecheck failed — pass `--keep-worktree`:
+In `cwd` mode, the harness can save rejected changes under `.orchestos/attempts/` before restoring the previous file contents.
 
 ```bash
 orchestos task run ./my-project --id add-button --keep-worktree
 ```
 
-The worktree and its branch remain at `.orchestos/worktrees/<task-id>-<timestamp>` until you clean them up manually. You can navigate to the directory, inspect the files the LLM wrote, and run the failing check yourself.
+The flag remains available for debugging. Failed work is already retained by the recovery flow; it is not discarded by default merely because this flag is absent.
 
-<Warning>
-  Worktrees kept with `--keep-worktree` are not cleaned up automatically. Run `git worktree list` to see all active worktrees, and `git worktree remove --force <path>` followed by `git branch -D <branch>` to clean up manually.
-</Warning>
+Use **Resume** or **Apply** from the [task card](/guides/task-workflow#recover-an-attempt). Apply still rejects protected paths and unavailable worktrees.
 
-## Why this matters
+## Credentials and boundaries
 
-<CardGroup cols={2}>
-  <Card title="No partial writes" icon="shield-check" href="/concepts/contracts">
-    A failed task leaves your main branch exactly as it was before the run started. There is no such thing as a half-applied change from an OrchestOS task.
-  </Card>
-  <Card title="Safe parallelism" icon="code-branch" href="/guides/sub-agents">
-    Sub-agent plans run each sub-task in its own worktree. Branches are serialized through a git lock before merging, so concurrent tasks never corrupt each other's history.
-  </Card>
-  <Card title="Auditable history" icon="clock-rotate-left" href="/guides/dashboard">
-    Every successful task produces a clean commit on your base branch with a message like `orchestos: changes from orchestos/add-button/1718000000000`. The worktree branch name is the run trace.
-  </Card>
-  <Card title="Debuggable failures" icon="bug" href="/reference/troubleshooting">
-    Use `--keep-worktree` to preserve the exact file state the LLM produced. You can reproduce any check failure without re-running the LLM.
-  </Card>
-</CardGroup>
+Store OrchestOS API credentials in `~/.orchestos/.env`, outside your project. The harness filters child environments rather than passing every parent variable to checks and agents. CLI adapters deliberately retain supported provider keys: Claude can receive `ANTHROPIC_API_KEY`, Codex `OPENAI_API_KEY`, and other adapters their supported provider variables.
 
-## Sandbox and git requirements
+Claude task sandbox settings deny reads of the OrchestOS environment file, dashboard token, and selected credential directories. Other adapters have their own native permission behavior. Do not interpret this as a guarantee that no agent ever receives a credential.
 
-The worktree sandbox needs a git repository with a branch checked out. The default mode, `--sandbox auto`, uses a worktree when it can. Outside a git repository, on a detached HEAD, or with `--sandbox cwd`, OrchestOS falls back to writing directly in the project and prints a warning. Check the run log for `sandbox: worktree created` to confirm a run was isolated.
+A git worktree isolates repository changes; it does not isolate the entire operating system. Protected-path checks, path validation, per-action approvals, and native CLI sandboxing provide separate controls.
 
-<Warning>
-  The worktree is the only sandbox. There is no VM or container isolation, and CLI agents run with your user's permissions.
-</Warning>
+## Evidence
+
+Run records contain before/after file snapshots and diffs, check results, QA information, and commit metadata when available:
 
 ```bash
-# Initialize git if you haven't already
-git init ./my-project
-git -C ./my-project add -A
-git -C ./my-project commit -m "initial commit"
-
-# Then initialize OrchestOS
-orchestos init ./my-project
+orchestos runs --detail <run-id>
 ```
 
-<Note>
-  OrchestOS always creates the worktree from your **current** base branch at the moment the task starts. Make sure your base branch is clean and up to date before running `orchestos task run`.
-</Note>
+A task's diff and commit evidence are more useful than assuming its declaration describes every actual change.

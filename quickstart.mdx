@@ -1,108 +1,72 @@
 ---
-title: "Quickstart: Run Your First OrchestOS Task"
+title: "Run your first task"
 sidebarTitle: "Quickstart"
-description: "Go from a fresh install to a QA-verified task: install, open the dashboard, assign the four roles, and ask for a change in Dev mode. A CLI-only path is included."
+description: "Install OrchestOS, assign roles, and follow a task from request to evidence."
 ---
 
-This guide takes you from a clean machine to a verified, merged change. You install OrchestOS, open the dashboard, assign an agent to each role, and ask for a change in the chat.
+## Install and start
 
-<Steps>
-  <Step title="Install Bun and clone the repository">
-    OrchestOS requires Bun ≥ 1.1 and git.
-
-    ```bash
-    # Install Bun (skip if you already have it)
-    curl -fsSL https://bun.sh/install | bash
-
-    git clone https://github.com/cagr1/orchestos
-    cd orchestos
-    bun install
-    bun run build:app   # builds the dashboard UI
-    ```
-
-    <Tip>
-      Add a shell alias so you can call `orchestos` from anywhere:
-
-      ```bash
-      alias orchestos="bun /path/to/orchestos/src/cli.ts"
-      ```
-    </Tip>
-  </Step>
-
-  <Step title="Check prerequisites">
-    `orchestos setup` checks Bun, git, the coding CLIs it can detect (`claude`, `codex`, `opencode`), and your config.
-
-    ```bash
-    orchestos setup
-    ```
-
-    <Note>
-      You need no API key if every role uses a CLI agent: OrchestOS calls the CLIs you are already logged into, with your own plan. Keys are only for roles set to `agent: api` and for embeddings. See [Installation](/installation#api-keys-optional).
-    </Note>
-  </Step>
-
-  <Step title="Open the dashboard and add a project">
-    ```bash
-    orchestos dashboard   # http://localhost:4242 — use --port to change it
-    ```
-
-    Add a project from the sidebar. Any local git repository works.
-  </Step>
-
-  <Step title="Assign the four roles">
-    Open **Settings → Model routing** and pick agent, model, and effort for each role:
-
-    | Role | What it does |
-    |------|-------------|
-    | Orchestrator | Answers in the chat and drafts tasks |
-    | Executor | Writes the files declared in `output[]` |
-    | Reviewer | Gives the QA verdict on each acceptance criterion |
-    | Auxiliary | Read-only helper calls: failure diagnosis, memory judge |
-
-    Nothing is hardcoded: a role with no assignment stops with an error asking you to pick one. See [Model routing](/reference/models).
-  </Step>
-
-  <Step title="Ask for a change">
-    Switch to **Dev** mode and describe what you want. The orchestrator drafts a task with its `output[]` contract and shows a task card in the thread:
-
-    - **Approve & Run** — when the task touches existing files, it waits for your confirmation. New files run directly.
-    - **Commit & Run** — when the working tree is dirty, you choose which files to commit first.
-    - **Retry** — after a failed attempt. Earlier attempts stay folded inside the card.
-
-    The card updates in place: running → done or failed, with the executor's model, attempt, and summary.
-
-    <Tip>
-      Use **Chat** mode to talk about the project without creating tasks. Chat is read-only.
-    </Tip>
-  </Step>
-
-  <Step title="Inspect the evidence">
-    Open **Settings → (your project) → Tasks**, **Runs**, or **Memory** to see the full record of what happened: model, files written, check results, and QA verdict.
-  </Step>
-</Steps>
-
-## What just happened
-
-OrchestOS ran a pipeline for your task:
-
-1. **Draft** — the orchestrator turned your request into a task with `output[]`, checks, and acceptance criteria.
-2. **Enrichment** — the harness loaded the spec gate, set up a git worktree, resolved the executor, and ran the middleware chain (memory, skills, roadmap, context, instincts).
-3. **Execution** — the executor wrote the declared files inside the worktree.
-4. **Contract check** — any write outside `output[]` was blocked and logged.
-5. **Deterministic checks** — `checks[]` ran. The first failure reverted the worktree and retried.
-6. **QA** — the reviewer evaluated each acceptance criterion. A failure reverted the worktree and returned the task to `pending`.
-7. **Merge and evidence** — on full pass, the worktree merged into your branch and the run record was written to SQLite.
-
-## CLI-only path
-
-Everything the dashboard does is also available from the CLI. Tasks live in `tasks.yaml` at the project root:
+You need Bun ≥ 1.1, git, and authenticated coding CLIs for the roles you assign.
 
 ```bash
-orchestos init ./my-project          # detect stack, save to SQLite, index code graph
-orchestos task init ./my-project     # scaffold tasks.yaml — then edit id, description, output[]
-orchestos task run ./my-project      # run the next pending task
-orchestos task status ./my-project   # id | status | retry | qa | cost
-orchestos runs --detail <run-id>     # full evidence for one run
+git clone https://github.com/cagr1/orchestos
+cd orchestos
+bun install
+bun run build:app
 ```
 
-Use `--explain <task-id>` for a dry run that shows the plan and suggested context without calling any model. See [Task workflow](/guides/task-workflow) and the [tasks.yaml reference](/reference/tasks-yaml).
+Add an alias to your shell profile, using your actual checkout path:
+
+```bash
+alias orchestos="bun /path/to/orchestos/src/cli.ts"
+```
+
+Then check the installation and open the local dashboard:
+
+```bash
+orchestos setup
+orchestos dashboard
+```
+
+Open `http://localhost:4242` and add your git repository from the sidebar. See [Installation](/installation) for Bun setup and optional API credentials.
+
+## Assign roles
+
+Open **Settings → Model routing** and select an agent, model, and effort for each role.
+
+| Role | Responsibility |
+|---|---|
+| Orchestrator | Chat and task drafting |
+| Executor | Implementation |
+| Reviewer | QA evaluation |
+| Auxiliary | Diagnosis and helper calls |
+
+Use models offered by your selected CLI or provider. A missing role assignment produces an error instead of silently choosing a model.
+
+## Request a change
+
+Switch to **Dev** and describe a small, observable change. The orchestrator creates a task card. Depending on project permissions, the task may run directly or wait for **Approve & Run**. If uncommitted files block worktree setup, **Commit & Run** lets you select files to commit first.
+
+Select an approval mode in the composer if you need control over individual edits and commands. See [Dashboard](/guides/dashboard#approval-modes).
+
+## Inspect the result
+
+Follow the task card and open **Settings → (your project) → Runs** for checks, QA, and file evidence. Inspect the diff before relying on the change. `skipped` means the LLM reviewer did not run.
+
+If the task pauses, use **Resume** to continue from retained work. **Apply**, when available, merges preserved work despite QA. See [Task workflow](/guides/task-workflow#recover-an-attempt).
+
+## CLI path
+
+The CLI supports the same task store:
+
+```bash
+orchestos init ./my-project
+orchestos task init ./my-project
+# Edit tasks.yaml: id, description, output, checks, acceptance_criteria
+orchestos task run ./my-project --explain add-button
+orchestos task run ./my-project --id add-button
+orchestos task status ./my-project
+orchestos runs --detail <run-id>
+```
+
+`init` refuses to replace an existing `AGENTS.md` without `--force`; review that file before choosing to overwrite it. The command detects and saves project context. It does not build a code graph. Use [explicit input files](/reference/tasks-yaml) when the executor needs specific context.

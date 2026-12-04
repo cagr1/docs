@@ -1,53 +1,34 @@
 ---
-title: "OrchestOS: Contract-First Orchestration for Your Coding CLIs"
+title: "OrchestOS: agents with human supervision"
 sidebarTitle: "Home"
-description: "A local dashboard and CLI that turn chat requests into contract-bound tasks, run them with the coding CLIs you already use, and verify them before anything merges."
+description: "Direct your coding agents, inspect their evidence, and keep control of the result."
 ---
 
-OrchestOS is a local dashboard and CLI that orchestrates the coding CLIs you already use — Claude Code, Codex, OpenCode. You ask in a chat; the orchestrator turns the request into a task with a declared file contract, an executor writes only those files inside a git worktree, deterministic checks and a QA reviewer validate the result, and the outcome comes back to the same chat thread. Every run leaves evidence in SQLite.
+OrchestOS is a local development environment where you direct a team of coding agents. Describe a change in a chat, let the executor work in a git worktree, and inspect the diff and verification results. The orchestrator coordinates the work; you supervise the outcome.
+
+## Freedom with verification
+
+The executor can change the files the task needs, run commands, and iterate. Declared outputs guide the work. Checks and QA evaluate the result, while protected paths remain hard boundaries. Failed attempts stay recoverable so you can resume work or decide to apply it yourself.
+
+<Note>
+OrchestOS is in active development. Some controls still pause or stop execution. A completed task is not a correctness proof: inspect its checks, QA verdict, and diff.
+</Note>
 
 <CardGroup cols={2}>
   <Card title="Quickstart" icon="bolt" href="/quickstart">
-    Install, open the dashboard, and run your first task from the chat.
+    Install OrchestOS and request your first change.
   </Card>
   <Card title="Dashboard" icon="table-columns" href="/guides/dashboard">
-    Chat and Dev modes, task cards, and Settings.
+    Use task cards, files, terminals, and project settings.
   </Card>
   <Card title="Model routing" icon="route" href="/reference/models">
-    The four roles: orchestrator, executor, reviewer, auxiliary.
+    Assign the orchestrator, executor, reviewer, and auxiliary roles.
   </Card>
-  <Card title="CLI reference" icon="terminal" href="/reference/cli">
-    Every command, for scripting and debugging.
-  </Card>
-</CardGroup>
-
-## Get up and running
-
-<Steps>
-  <Step title="Install OrchestOS">
-    Install Bun, clone the repository, then run `bun install` and `bun run build:app`.
-  </Step>
-  <Step title="Open the dashboard">
-    Run `orchestos dashboard` and open `http://localhost:4242`. Add a local git repository from the sidebar.
-  </Step>
-  <Step title="Assign the four roles">
-    In **Settings → Model routing**, pick agent, model, and effort for each role. You need no API key if every role uses a CLI you are already logged into.
-  </Step>
-  <Step title="Ask for a change">
-    Switch to **Dev** mode and describe what you want. The orchestrator drafts a task with its `output[]` contract and runs it.
-  </Step>
-</Steps>
-
-## What makes OrchestOS different
-
-<CardGroup cols={3}>
-  <Card title="File contracts" icon="file-contract" href="/concepts/contracts">
-    Each task declares `output[]` — the only files the executor may write. Anything outside that list is blocked, logged, and fails the run.
-  </Card>
-  <Card title="Git worktree sandbox" icon="code-branch" href="/concepts/sandbox">
-    Each task runs in an isolated git worktree. It merges back only after checks and QA pass; on failure the worktree is discarded.
-  </Card>
-  <Card title="Your CLIs, your plan" icon="plug" href="/reference/models">
-    Roles run on `claude`, `codex`, or `opencode` with your own subscription. API keys are optional.
+  <Card title="Task workflow" icon="list-check" href="/guides/task-workflow">
+    Read evidence and recover an interrupted attempt.
   </Card>
 </CardGroup>
+
+## Your agents
+
+Use installed coding CLIs such as Claude Code, Codex, and OpenCode, or configure API roles. CLI authentication can use your existing account. API roles need provider credentials. See [Installation](/installation) and [Configuration](/configuration).

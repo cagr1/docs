@@ -1,664 +1,163 @@
 ---
-title: "OrchestOS CLI Command Reference — All Flags and Options"
-sidebarTitle: "CLI Reference"
-description: "Every OrchestOS CLI command documented with flags and usage examples — task workflow, specs, skills, instincts, context, config, and constitution."
+title: "CLI reference"
+sidebarTitle: "CLI"
+description: "Current commands for project setup, tasks, evidence, specs, skills, and lessons."
 ---
 
-Everything the [dashboard](/guides/dashboard) does is also available from the CLI, which is useful for scripting and debugging. Every command operates on a project directory you pass as an argument, defaulting to the current working directory when omitted. All run history, task state, and context data is stored in `~/.orchestos/db.sqlite` — you never need to manage state files manually. The sections below group commands by function and document every flag.
+Commands default to the current directory unless they accept a path or project option. The examples use a shell alias pointing to `src/cli.ts`; see [Installation](/installation).
+
+## Project setup
+
+| Command | Purpose |
+|---|---|
+| `orchestos detect [path]` | Generate `AGENTS.md` and `context.json` without saving a DB project |
+| `orchestos init [path]` | Detect context and save the project in SQLite |
+| `orchestos summary [path]` | Generate a project PDF; `--out <file>` selects its path |
+| `orchestos setup` | Report prerequisites, CLI availability, and configuration |
+| `orchestos dashboard` | Open the dashboard; supports `--port <n>` and `--no-open` |
+
+`detect`, `init`, and `context update` refuse to overwrite an existing `AGENTS.md` unless you pass `--force`. Use that flag only when replacing the file is intentional. `init --pdf` also generates a PDF summary.
+
+## Tasks
+
+```bash
+orchestos task init ./my-project
+orchestos task list ./my-project
+orchestos task status ./my-project
+orchestos task run ./my-project --id add-button
+orchestos task run ./my-project --explain add-button
+orchestos task run ./my-project --all
+```
+
+| `task run` option | Purpose |
+|---|---|
+| `--id <task-id>` | Select one task |
+| `--all` | Process pending tasks in dependency order |
+| `--explain <task-id>` | Show the plan without execution or a model call |
+| `--clarify <task-id>` | Offer clarification before executing |
+| `--keep-worktree` | Retain worktree for debugging; implies worktree sandbox |
+| `--sandbox <mode>` | `auto` (default), `worktree`, or `cwd` |
+| `--project-id <project-id>` | Associate run evidence with a registered project |
+| `--model <model>` | Transient model override |
+| `--engine <engine>` | Transient engine override |
+
+Overrides do not persist in `tasks.yaml`. Use task fields or routing rules for persistent selection.
+
+```bash
+# Run from the project directory
+orchestos task diagnose add-button
+```
+
+Diagnosis analyzes recent failures through the Auxiliary role. `--model <model>` selects an API model override. It does not execute a repair.
+
+## Graph execution
+
+```bash
+orchestos run --graph --project ./my-project --dry-run
+orchestos run --graph --project ./my-project --max-cost 0.50 --max-minutes 20
+```
 
-<Accordion title="Project setup: detect, init, index, summary">
-  These commands establish the project record, write context files, and build the code graph that powers context suggestions.
+`--graph` runs the declared dependency graph. Cost and time circuit breakers stop further graph work after the configured limit is reached; they are not a universal per-call spending cap.
 
-  **`orchestos detect [path]`**
+For one ad-hoc task:
 
-  Scans the project stack and generates `AGENTS.md` and `context.json` without touching the database. Use this for a quick preview before committing to `init`.
+```bash
+orchestos run --project ./my-project   --task "Add a health endpoint"   --output src/routes/health.ts
+```
 
-  ```bash
-  orchestos detect ./my-project
-  ```
+Other options include `--skill <id>`, `--file <paths>` for comma-separated input paths, `--dry-run`, `--sandbox <mode>`, and `--keep-worktree`.
 
-  ---
+## Run evidence
 
-  **`orchestos init [path]`**
+```bash
+orchestos runs
+orchestos runs --limit 50
+orchestos runs --detail <run-id>
+orchestos runs --export
+orchestos runs --analyze --last 20
+```
 
-  Full initialization: detects the stack, writes `AGENTS.md` and `context.json`, saves the project to `~/.orchestos/db.sqlite`, and indexes the code graph for context suggestions. Run this once per project before using any other commands.
+`--export` writes `runs-export.json` in the current directory. `--analyze` calls the Auxiliary role to look for recurring patterns and possible lessons.
 
-  ```bash
-  orchestos init ./my-project
-  orchestos init ./my-project --pdf   # Also generate a PDF summary
-  ```
+## Specs
 
-  | Flag | Description |
-  |---|---|
-  | `--pdf` | Generate a `<project>-summary.pdf` in the project root alongside the normal output |
+```bash
+orchestos spec create add-button --project ./my-project
+orchestos spec create complex-task --design --project ./my-project
+orchestos spec draft add-button --project ./my-project
+orchestos spec show add-button --project ./my-project
+orchestos spec list ./my-project --all
+orchestos spec lint add-button --project ./my-project
+orchestos spec approve-design complex-task --project ./my-project
+orchestos spec approve add-button --project ./my-project
+orchestos spec archive add-button --project ./my-project
+```
 
-  ---
+`spec draft` also accepts `--description <text>`. Review generated content before approval. See [Specs](/guides/specs) for the literal criteria heading required by the validator.
 
-  **`orchestos index [path]`**
+## Skills
 
-  Re-indexes the code graph after significant code changes. `init` runs this automatically, but subsequent file additions or refactors won't be picked up until you re-index.
+```bash
+orchestos skill add my-skill
+orchestos skill list
+orchestos skill build --project ./my-project
+orchestos skill build --target claude --id my-skill
+orchestos skill scaffold --language TypeScript --id typescript-rules
+orchestos skill languages
+```
 
-  ```bash
-  orchestos index ./my-project
-  orchestos index --project my-app          # Reference a saved project by name
-  orchestos index ./my-project --no-embed   # Skip embedding generation
-  ```
+`skill scaffold` also accepts `--out <path>`. Build artifacts go under `dist/skills/`; task execution reads definitions directly. See [Skills](/guides/skills).
 
-  | Flag | Description |
-  |---|---|
-  | `--project <name>` | Reference a saved project by name or path instead of a filesystem path |
-  | `--no-embed` | Skip embedding generation — useful in environments without an API key |
+## Lessons
 
-  ---
+```bash
+orchestos instinct list --unverified
+orchestos instinct list --source manual
+orchestos instinct add --trigger "WHEN task uses Stripe" --action "Use the shared client"
+orchestos instinct propose --trigger "WHEN task touches billing" --action "Use the billing module"
+orchestos instinct review
+orchestos instinct approve <id>
+orchestos instinct reject <id>
+orchestos instinct set-confidence <id> 0.85
+```
 
-  **`orchestos summary [path]`**
+`add` supports `--confidence <value>` and creates a global manual lesson. `propose` uses the current registered project's scope. The positional trigger/action syntax in older examples no longer matches the CLI. See [Instincts](/guides/instincts).
 
-  Generates a PDF summary of the project. Runs `init` automatically if the project hasn't been saved yet.
+## Memory
 
-  ```bash
-  orchestos summary ./my-project
-  orchestos summary ./my-project --out ./reports/summary.pdf
-  ```
+```bash
+orchestos memory conflicts --project ./my-project
+orchestos memory resolve <conflict-id>
+```
 
-  | Flag | Description |
-  |---|---|
-  | `--out <file>` | Output PDF path. Defaults to `<project>-summary.pdf` in the project root |
-</Accordion>
+Conflict inspection supports a saved project name or path. Resolution marks a conflict resolved; inspect the entries before accepting that decision.
 
-<Accordion title="Task workflow: task init, task list, task run, task status, task diagnose">
-  The core task lifecycle commands. Start with `task init` to scaffold `tasks.yaml`, edit it to declare your tasks, then use `task run` to execute them.
+## Context and roadmaps
 
-  **`orchestos task init [path]`**
+```bash
+orchestos context show ./my-project
+orchestos context update ./my-project
+orchestos context list
+orchestos context compress ./my-project
+orchestos context roadmap show ./my-project
+orchestos context roadmap check ./my-project
+```
 
-  Scaffolds a `tasks.yaml` file in the project directory with example fields and comments.
+`compress` creates `CONTEXT.md`. `roadmap check` reports detected verification signals; read missing checks rather than treating absent verification as success.
 
-  ```bash
-  orchestos task init ./my-project
-  ```
+## Configuration
 
-  ---
+```bash
+orchestos config init ./my-project
+orchestos config show ./my-project
+```
 
-  **`orchestos task list [path]`**
+See the [config reference](/reference/config) for settings and [Model routing](/reference/models) for selection precedence.
 
-  Prints a status table showing every task: ID, status, retry count, QA verdict, and cost.
+## Reset test data
 
-  ```bash
-  orchestos task list ./my-project
-  ```
+`orchestos reset --yes` deletes run data and unverified instincts in its reset scope and resets task states. It does not remove configuration, skills, project context, or memory entries. It is destructive; use it only when you intend to discard that test data, not as a routine task-recovery step.
 
-  ---
+## Removed commands
 
-  **`orchestos task run [path]`**
-
-  Runs the next pending task (or a specific task). The most-used command in OrchestOS. Supports multiple execution modes.
-
-  ```bash
-  # Run the next pending task
-  orchestos task run ./my-project
-
-  # Run a specific task by id
-  orchestos task run ./my-project --id add-button
-
-  # Dry-run: show plan, suggested context, and model — no LLM call
-  orchestos task run ./my-project --explain add-button
-
-  # Run all pending tasks in dependency order
-  orchestos task run ./my-project --all
-
-  # Expand a plan task into sub-agents
-  orchestos task run ./my-project --expand <plan-task-id>
-
-  # Ask for clarification before running
-  orchestos task run ./my-project --clarify add-button
-
-  # Transient model override for a single run
-  orchestos task run ./my-project --id add-button --model anthropic/claude-sonnet-5
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--id <task-id>` | Run a specific task by its `id` field |
-  | `--explain <task-id>` | Dry-run: print the model, context suggestions, checks, and criteria without making any LLM calls |
-  | `--all` | Run all pending tasks in topological (dependency) order |
-  | `--expand <plan-task-id>` | Expand a plan task: the LLM generates a `.plan.yaml`, which is then executed as sequential sub-agents |
-  | `--clarify <task-id>` | Prompt for a clarification question before running; the answer is appended to the task description |
-  | `--sandbox <mode>` | Sandbox mode: `worktree` (default for tasks.yaml runs), `cwd`, or `auto` |
-  | `--keep-worktree` | Keep the git worktree on failure for post-mortem debugging |
-  | `--model <model>` | Transient model override for this run only — does not persist in `tasks.yaml` |
-  | `--engine <engine>` | Executor engine override for this run: `single-shot`, `agentic`, or `external` — does not persist |
-
-  ---
-
-  **`orchestos task status [path]`**
-
-  Prints a table with each task's current status, retry count, QA verdict, and run cost.
-
-  ```bash
-  orchestos task status ./my-project
-  ```
-
-  ---
-
-  **`orchestos task diagnose <task-id>`**
-
-  Analyzes the failure pattern across the last 3 run records for the task and returns a structured suggestion. Runs automatically when a task reaches `failed_permanent`.
-
-  ```bash
-  orchestos task diagnose add-button
-  ```
-
-  Possible failure pattern classifications: `deterministic_check`, `qa_specific_criterion`, `parse_error`, `scope_creep`.
-</Accordion>
-
-<Accordion title="Observability: runs, dashboard">
-  Commands for inspecting run history and monitoring task execution.
-
-  **`orchestos runs`**
-
-  Lists recent run records with status, model, cost, and task class.
-
-  ```bash
-  orchestos runs                        # Last 10 runs
-  orchestos runs --limit 50             # Last 50 runs
-  orchestos runs --detail <run-id>      # Full evidence for one run
-  orchestos runs --export               # Dump all runs to runs-export.json
-  orchestos runs --analyze              # Pattern analysis (Auxiliary role) — suggests improvements
-  orchestos runs --analyze --last 30    # Analyze the last 30 runs
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--limit <n>` | Number of runs to display. Default: `10` |
-  | `--detail <run-id>` | Full evidence: provider, model, checks results, QA verdict, cost breakdown per sub-agent, context warnings, files attempted/authorized/blocked |
-  | `--export` | Export all run history to `runs-export.json` in the current directory |
-  | `--analyze` | Analyze runs for recurring failure patterns and suggest improvements. Automatically proposes instincts for patterns seen ≥ 3 times |
-  | `--last <n>` | Number of recent runs to include in analysis. Default: `20` |
-
-  ---
-
-  **`orchestos dashboard`**
-
-  Starts the local dashboard — Chat and Dev modes, task cards, and Settings. Binds to `127.0.0.1` only.
-
-  ```bash
-  orchestos dashboard                   # Starts on http://localhost:4242
-  orchestos dashboard --port 3000       # Custom port
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--port <n>` | Port to listen on. Default: `4242` |
-
-  See [Dashboard](/guides/dashboard) for what each mode and Settings section does.
-</Accordion>
-
-<Accordion title="Specs: spec create, spec draft, spec show, spec list, spec approve, spec approve-design, spec lint, spec archive">
-  Specs live in `.orchestos/specs/<task-id>.md` and contain WHEN/THEN acceptance criteria for a task. When `requireSpec: true` is set in `orchestos.config.yaml`, OrchestOS blocks task execution until the spec is approved.
-
-  **`orchestos spec create <task-id>`**
-
-  Scaffolds an empty spec file for the task.
-
-  ```bash
-  orchestos spec create add-button
-  ```
-
-  ---
-
-  **`orchestos spec draft <task-id>`**
-
-  Uses the LLM to generate a spec draft with WHEN/THEN acceptance criteria based on the task description.
-
-  ```bash
-  orchestos spec draft add-button --description "Create a reusable Button component"
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--description <text>` | Task description to generate the spec from (required) |
-
-  ---
-
-  **`orchestos spec show <task-id>`**
-
-  Prints the spec file for a task to stdout.
-
-  ```bash
-  orchestos spec show add-button
-  ```
-
-  ---
-
-  **`orchestos spec list`**
-
-  Lists all specs with their ID, approval status, and clarification state.
-
-  ```bash
-  orchestos spec list
-  orchestos spec list --all    # Include archived specs
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--all` | Include specs in the archive |
-
-  ---
-
-  **`orchestos spec approve <task-id>`**
-
-  Approves the spec, allowing the task to run when `requireSpec: true`. Blocked if the spec has unresolved clarifications or fails validation.
-
-  ```bash
-  orchestos spec approve add-button
-  ```
-
-  ---
-
-  **`orchestos spec approve-design <task-id>`**
-
-  Approves the `## Design` section of a complex spec. Required before `spec approve` for specs that have a design section.
-
-  ```bash
-  orchestos spec approve-design add-button
-  ```
-
-  ---
-
-  **`orchestos spec lint <task-id>`**
-
-  Checks that all acceptance criteria use the `WHEN/THEN` format and that brownfield specs include the required `## ADDED / ## MODIFIED / ## REMOVED` delta headers. Exits with code 1 if findings exist.
-
-  ```bash
-  orchestos spec lint add-button
-  ```
-
-  ---
-
-  **`orchestos spec archive <task-id>`**
-
-  Moves the spec to `.orchestos/specs/archive/YYYY-MM-DD-<id>.md`.
-
-  ```bash
-  orchestos spec archive add-button
-  ```
-</Accordion>
-
-<Accordion title="Skills: skill add, skill list, skill build, skill scaffold, skill languages, skill fetch">
-  Skills are YAML files that inject reusable guidelines, anti-patterns, and language-specific verifiers into task prompts.
-
-  **`orchestos skill add <id>`**
-
-  Scaffolds a new skill YAML file in `skills/`. The ID must be kebab-case.
-
-  ```bash
-  orchestos skill add frontend-design
-  orchestos skill add fix-typescript-errors
-  ```
-
-  ---
-
-  **`orchestos skill list`**
-
-  Lists all compiled skills with their ID, version, and target platforms.
-
-  ```bash
-  orchestos skill list
-  ```
-
-  ---
-
-  **`orchestos skill build`**
-
-  Compiles skills from `skills/` to `dist/skills/<target>/`. Supports language-aware compilation when `--project` is provided.
-
-  ```bash
-  orchestos skill build
-  orchestos skill build --target claude            # Compile only for Claude target
-  orchestos skill build --id frontend-design       # Compile only one skill
-  orchestos skill build --project ./my-project     # Language-aware: detects project language
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--target <target>` | Compile only for this target: `claude`, `cursor`, or `openai` |
-  | `--id <id>` | Compile only the specified skill |
-  | `--project <path>` | Project root for language-aware compilation — selects the matching `language_targets` section |
-
-  ---
-
-  **`orchestos skill scaffold`**
-
-  Generates a language-specific skill YAML pre-populated with typical verifiers and anti-patterns for that language.
-
-  ```bash
-  orchestos skill scaffold --language Rust
-  orchestos skill scaffold --language TypeScript --id my-ts-skill
-  orchestos skill scaffold --language "Visual Basic" --out skills/vb.yaml
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--language <lang>` | Target language (required). Run `skill languages` to see all 36 supported values |
-  | `--id <id>` | Custom skill ID in kebab-case. Defaults to `<language>-development` |
-  | `--out <path>` | Output path. Defaults to `skills/<id>.yaml` |
-
-  ---
-
-  **`orchestos skill languages`**
-
-  Prints all 36 languages supported for language-aware skill generation.
-
-  ```bash
-  orchestos skill languages
-  ```
-
-  Supported languages include: TypeScript, JavaScript, Python, C#, Rust, Go, Java, Kotlin, Scala, Ruby, PHP, Swift, Elixir, Haskell, Lua, Perl, R, Dart, Svelte, OCaml, Julia, VB, F#, Shell, PowerShell, SQL, and more.
-
-  ---
-
-  **`orchestos skill fetch`**
-
-  Lists or imports skills from the community registry.
-
-  ```bash
-  orchestos skill fetch --list                  # List available skills
-  orchestos skill fetch --name <skill-id>       # Import one skill by ID
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--list` | List all skills available in the registry |
-  | `--name <id>` | Import a specific skill by ID into `skills/<id>.yaml` |
-
-  Requires the dashboard to be running (`orchestos dashboard`).
-</Accordion>
-
-<Accordion title="Instincts: instinct list, instinct add, instinct review, instinct approve, instinct reject, instinct set-confidence, instinct propose">
-  Instincts are atomic learned behaviors injected into the system prompt before each task run. They encode project-specific patterns the LLM should follow. Instincts with `confidence >= 0.8` and `verified: true` are applied automatically; instincts below `0.6` are never applied without review.
-
-  **`orchestos instinct list`**
-
-  Lists all instincts with their ID, trigger, confidence score, source, and verification status.
-
-  ```bash
-  orchestos instinct list
-  orchestos instinct list --unverified          # Show only unverified instincts
-  orchestos instinct list --source manual       # Filter by source
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--unverified` | Filter to show only instincts pending review |
-  | `--source <type>` | Filter by source: `manual` or `auto` |
-
-  ---
-
-  **`orchestos instinct add`**
-
-  Adds a manual instinct with `confidence: 1.0`, `source: manual`, `verified: true`. Applied immediately on the next matching run.
-
-  ```bash
-  orchestos instinct add \
-    --trigger "WHEN task uses Stripe" \
-    --action "import from src/billing/stripe.ts"
-
-  # Optional: lower confidence for tentative rules
-  orchestos instinct add \
-    --trigger "WHEN output includes a new route" \
-    --action "register the route in src/routes/index.ts" \
-    --confidence 0.8
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--trigger <text>` | Condition that activates the instinct (required) |
-  | `--action <text>` | Behavior or instruction to inject when triggered (required) |
-  | `--confidence <value>` | Override default confidence of `1.0`. Range: `0`–`1` |
-
-  ---
-
-  **`orchestos instinct review`**
-
-  Lists all unverified auto-proposed instincts — typically generated by `runs --analyze` when a pattern appears in ≥ 3 runs.
-
-  ```bash
-  orchestos instinct review
-  ```
-
-  ---
-
-  **`orchestos instinct approve <id>`**
-
-  Sets `verified: true` and increases `confidence` by `+0.1` (capped at `1.0`). The instinct becomes eligible for automatic application on future runs.
-
-  ```bash
-  orchestos instinct approve abc123
-  ```
-
-  ---
-
-  **`orchestos instinct reject <id>`**
-
-  Deletes the proposed instinct.
-
-  ```bash
-  orchestos instinct reject abc123
-  ```
-
-  ---
-
-  **`orchestos instinct set-confidence <id> <0-1>`**
-
-  Manually sets the confidence score for an instinct. OrchestOS recalculates `verified` automatically based on the new value.
-
-  ```bash
-  orchestos instinct set-confidence abc123 0.9
-  ```
-
-  ---
-
-  **`orchestos instinct propose`**
-
-  Proposes an auto-instinct (`confidence: 0.6`, `source: auto`, `verified: false`). It is not applied until you approve it.
-
-  ```bash
-  orchestos instinct propose --trigger "WHEN task touches billing" --action "import from src/billing/stripe.ts"
-  ```
-</Accordion>
-
-<Accordion title="Memory: memory conflicts, memory resolve">
-  OrchestOS stores persistent memory entries across sub-agent runs and uses BM25 full-text search to detect conflicts between entries.
-
-  **`orchestos memory conflicts`**
-
-  Lists all unresolved memory conflicts detected by the conflict classifier.
-
-  ```bash
-  orchestos memory conflicts
-  orchestos memory conflicts --project ./my-project
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--project <path>` | Specify the project root. Defaults to cwd |
-
-  Conflicts are classified by relation type: `conflict_with`, `supersedes`, `compatible`, `scoped`, `related`, or `not_conflict`. Conflicts detected as `conflict_with` require manual resolution before they are cleared.
-
-  ---
-
-  **`orchestos memory resolve <id>`**
-
-  Marks a conflict as resolved.
-
-  ```bash
-  orchestos memory resolve <conflict-id>
-  ```
-
-  Every finished task also writes a plain-text memory entry (`task/<id>`), visible in **Settings → (project) → Memory**.
-</Accordion>
-
-<Accordion title="Context: context show, context update, context list, context compress, context suggest">
-  Commands for managing the saved project context that gets injected into every task prompt.
-
-  **`orchestos context show [path]`**
-
-  Prints the saved `AGENTS.md` content from the database.
-
-  ```bash
-  orchestos context show ./my-project
-  ```
-
-  ---
-
-  **`orchestos context update [path]`**
-
-  Re-detects the project stack and updates the saved context in the database and on disk.
-
-  ```bash
-  orchestos context update ./my-project
-  ```
-
-  ---
-
-  **`orchestos context list`**
-
-  Lists all saved projects in the database with their detected stack.
-
-  ```bash
-  orchestos context list
-  ```
-
-  ---
-
-  **`orchestos context compress [path]`**
-
-  Generates `CONTEXT.md` — a compressed version of `AGENTS.md` that uses roughly 500 tokens vs. ~2000 for the full context. OrchestOS uses `CONTEXT.md` automatically when it exists. Token savings are visible in `runs --detail`.
-
-  ```bash
-  orchestos context compress ./my-project
-  ```
-
-  ---
-
-  **`orchestos context suggest <task>`**
-
-  Uses the code graph to suggest the most relevant files for a task description. Combines keyword scoring and semantic embeddings (when available) to rank candidates.
-
-  ```bash
-  orchestos context suggest "fix auth login flow"
-  orchestos context suggest "add pagination to user list" --project my-app --top 5
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--project <name>` | Saved project name or path |
-  | `--top <n>` | Maximum results to return. Default: `10` |
-  | `--no-expand` | Disable 1-hop neighbor expansion in the import graph |
-
-  Result icons: `●` = direct keyword match · `◆` = semantic (embedding) match · `○` = 1-hop graph neighbor
-</Accordion>
-
-<Accordion title="Config: config init, config show">
-  Commands for managing `orchestos.config.yaml`. See the [Config File reference](/reference/config) for the full field documentation.
-
-  **`orchestos config init [path]`**
-
-  Creates `orchestos.config.yaml` in the project directory with all fields populated with defaults.
-
-  ```bash
-  orchestos config init ./my-project
-  ```
-
-  ---
-
-  **`orchestos config show [path]`**
-
-  Prints the active config and shows which model would be selected for each pending task in `tasks.yaml`.
-
-  ```bash
-  orchestos config show ./my-project
-  ```
-</Accordion>
-
-<Accordion title="Constitution: constitution init, constitution show">
-  The constitution is a `CONSTITUTION.md` file that constrains what the agent can and cannot do. It is automatically injected into every task prompt — no config required, just create the file.
-
-  **`orchestos constitution init [path]`**
-
-  Scaffolds a `CONSTITUTION.md` template with `## ALLOWED`, `## FORBIDDEN`, and `## REQUIRE_CONFIRMATION` sections.
-
-  ```bash
-  orchestos constitution init ./my-project
-  ```
-
-  Example constitution:
-
-  ```markdown
-  # CONSTITUTION.md
-
-  ## ALLOWED
-  - Modify files under src/
-  - Create new files under src/
-
-  ## FORBIDDEN
-  - Modify .env files
-  - Delete files
-  - Modify src/db/schema.ts without confirmation
-
-  ## REQUIRE_CONFIRMATION
-  - Any change to src/db/migrations/
-  ```
-
-  ---
-
-  **`orchestos constitution show [path]`**
-
-  Parses and prints the active `CONSTITUTION.md`, showing the count of rules in each section.
-
-  ```bash
-  orchestos constitution show ./my-project
-  ```
-</Accordion>
-
-<Accordion title="Ad-hoc runs and maintenance: run, roadmap, setup, reset">
-  **`orchestos run`**
-
-  Runs a one-off task without `tasks.yaml`, with the same contract enforcement.
-
-  ```bash
-  orchestos run --task "Add a health endpoint" --output src/routes/health.ts
-  orchestos run --graph            # run the full DAG declared in tasks.yaml
-  ```
-
-  | Flag | Description |
-  |---|---|
-  | `--task <description>` | What to do. Required unless `--graph` is set |
-  | `--output <paths>` | Comma-separated files the executor may write. Required unless `--graph` is set |
-  | `--skill <id>` | Skill to inject as guidelines |
-  | `--file <paths>` | Comma-separated input files to include as context |
-  | `--project <path>` | Project root. Defaults to the current directory |
-  | `--sandbox <mode>` | `worktree`, `cwd`, or `auto` (default) |
-  | `--keep-worktree` | Keep the worktree on failure for debugging |
-  | `--graph` | Run every task in `tasks.yaml` in dependency order |
-  | `--dry-run` | Print the prompt without calling a model; with `--graph`, show the plan without executing |
-  | `--max-cost <usd>` | With `--graph`: stop when accumulated cost reaches this value |
-  | `--max-minutes <n>` | With `--graph`: stop after this many wall-clock minutes |
-
-  ---
-
-  **`orchestos roadmap show [path]` / `orchestos roadmap check [path]`**
-
-  `show` prints the cached `docs/roadmaps/project-profile.md`. `check` re-detects the project's disciplines, languages, and infrastructure and regenerates that file. The profile feeds the `roadmap-context` step of the [middleware chain](/concepts/middleware).
-
-  ---
-
-  **`orchestos setup`**
-
-  Checks prerequisites — Bun, git, detected CLIs, config — and prints setup instructions.
-
-  ---
-
-  **`orchestos reset --yes`**
-
-  Deletes test-session data: all runs and unverified instincts, and resets `tasks.yaml` to pending. It does not touch config, skills, `CONSTITUTION.md`, `CONTEXT.md`, or memory entries. `--yes` is required.
-</Accordion>
+`index`, `context suggest`, `constitution`, `task run --expand`, and `skill fetch` are not registered in the current CLI. Use explicit task input, project instructions, declared dependencies, and the current skill tools instead.

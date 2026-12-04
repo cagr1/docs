@@ -1,72 +1,67 @@
 ---
-title: "Dashboard: Chat, Dev Mode, and Settings"
+title: "Use the dashboard"
 sidebarTitle: "Dashboard"
-description: "The OrchestOS dashboard is a local web app where you chat with the orchestrator, turn requests into tasks in Dev mode, and inspect tasks, runs, and memory in Settings."
+description: "Supervise tasks, edit project files, and inspect execution evidence."
 ---
 
-The dashboard is the main way to use OrchestOS. You talk to the orchestrator in a chat, approve the tasks it drafts, and watch them run in the same thread. It reads and writes the same SQLite database as the CLI.
-
-## Starting the dashboard
+## Start and select a project
 
 ```bash
-orchestos dashboard              # http://localhost:4242
+orchestos dashboard
 orchestos dashboard --port 3000
 ```
 
-<Note>
-  The dashboard binds only to `127.0.0.1`, so it is not exposed on your network. Mutating requests are same-origin checked, so no other page on your machine can trigger actions against it.
-</Note>
+The default address is `http://localhost:4242`. The server binds to loopback. Add your local git repository from the sidebar; project-scoped tasks and evidence belong to that project.
 
-The UI is a React app built with `bun run build:app`. `orchestos dashboard` rebuilds it automatically if the build is missing.
+## Chat and Dev
 
-## Projects
+**Chat** is a read-only conversation. **Dev** lets the orchestrator draft and run tasks. Both show conversation state, tool activity, and results. The workspace also provides files, diffs, terminals, and previews.
 
-Add a project from the sidebar — any local git repository. Each project keeps its own tasks, runs, memory, specs, skills, and instincts.
+Task-launch confirmation depends on project `permissionMode`. In `manual`, every task waits for **Approve & Run**. In `yolo`, tasks with existing output files still wait for approval; tasks declaring only new files can launch automatically. Dirty working trees can require **Commit & Run**, with a file selection before committing.
 
-## Chat and Dev modes
+## Approval modes
 
-A switch at the top of the thread selects the mode:
+The composer selects per-action behavior independently of task-launch confirmation:
 
-- **Chat** — a read-only conversation with the orchestrator about the project. It creates no tasks and writes no files.
-- **Dev** — ask for a change. The orchestrator drafts a task with its `output[]` contract and shows a task card in the thread.
+| UI label | Stored value | Behavior |
+|---|---|---|
+| **Supervised** | `supervised` | Asks for edits and mutating commands; classified read-only project commands can run automatically |
+| **Auto-edit** | `auto-edit` | Approves project edits and classified read-only commands; other commands can ask |
+| **Full access** | `full` | Automatically approves action requests |
 
-The thread shows live thinking, collapsible tool calls, and one card per task. You can attach files: images go natively to the CLI; text and PDF are inlined.
+The action adapter can also remember an approval for the current task. Native CLI sandbox behavior still applies; **Full access** does not remove the harness's protected-path checks.
 
 ## Task cards
 
-Each task card shows what the task will write and offers the next action:
+Cards show the current attempt and its evidence. **Stop** pauses an active task. **Resume** continues paused or interrupted work. **Retry** starts another attempt when recovery does not indicate a resumable state. **Apply** appears for failed or paused work with a preserved worktree.
 
-| Button | When it appears |
-|--------|-----------------|
-| **Approve & Run** | The task touches existing files. It waits for your confirmation. Tasks that only create new files run directly. |
-| **Commit & Run** | Your working tree is dirty. You choose which files to commit before the task starts. |
-| **Retry** | After a failed attempt. Earlier attempts stay folded inside the card. |
+Read [Task workflow](/guides/task-workflow#recover-an-attempt) before applying a result that failed verification. Task cards also expose diffs and undo for runs that have revertible commit evidence. Undo can report residual files or conflicts rather than claim a clean reversal.
 
-The card updates in place: running → done or failed, with the executor's model, the attempt number, and a summary.
+## Edit a message
 
-## Settings
+In **Chat**, edit a previous user message and confirm **Edit message?**. The dialog warns **Discards later messages.** The app returns that message to the composer and resets the conversation's native CLI continuation state.
 
-### Global
+This rewinds conversation history only. It does not revert task changes in your project. File-aware rewind remains open work.
 
-**General**, **Health**, **API & Models**, **Model routing**, **Executor**, **Usage**, **Danger zone**, and **Language**.
+## Files and diffs
 
-**Model routing** is where you assign agent, model, and effort to the four roles. See [Model routing](/reference/models).
+Open **Files** in the workspace inspector to browse the project and open editor tabs. Markdown files offer **Preview** and **Source**. Saving checks for external changes; resolve a conflict instead of overwriting a newer file blindly. Editor auto-save behavior is configurable.
 
-### Per project
+Use the changes view and diff tabs to inspect repository edits. File editing acts on the project, so those changes can affect the clean-tree requirement for a later task.
 
-Under each project's name:
+## Dev servers
 
-| Section | What it shows |
-|---------|---------------|
-| **Tasks** | Every task with status, retry count, QA verdict, and its detail |
-| **Runs** | Run evidence: agent and model, tokens, files written or blocked, checks, QA verdict, context warnings |
-| **Graph** | The indexed code graph used for context suggestions |
-| **Memory** | One plain-text entry per finished task (`task/<id>`: files, QA verdict, model), written without an LLM call |
-| **Specs** | Specs with their lint status; approve them here |
-| **Skills** | Skills available to the project |
-| **Instincts** | Learned behaviors; approve or reject auto-proposals |
-| **Plan** | The project plan |
+Long-running commands can open in managed Dev terminals. The manager keeps the process output and detects local server URLs for preview. It supports at most three running Dev processes per project and avoids starting an identical command twice.
 
-## The dashboard and the CLI
+Terminal controls expose **Stop** and **Restart**. A stopped server can be restarted; a running duplicate is reused. Preview shows a local page, but it is not yet guaranteed to show the exact browser page controlled by an agent.
 
-Both use `~/.orchestos/db.sqlite` and the project's `tasks.yaml`. A task run from the CLI appears in the dashboard and the other way round. See the [CLI reference](/reference/cli).
+## Project settings
+
+Under the project name, **General**, **Tasks**, **Runs**, **Graph**, **Memory**, **Specs**, **Skills**, **Instincts**, and **Plan** expose configuration and evidence. **Graph** currently displays project architecture context and repository state; import-based code indexing has been retired.
+
+- **Runs** separates deterministic results, QA, and the executor's reply.
+- **Memory** records finished-task summaries.
+- **Skills** shows available definitions and project activation for library skills.
+- **Instincts** lets you review reusable lessons and confidence.
+
+Global settings include model routing, API providers, usage, editor, and terminal preferences. The CLI and dashboard share the same task files and SQLite data.

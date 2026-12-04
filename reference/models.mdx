@@ -11,7 +11,7 @@ OrchestOS routes every model call through one of four roles. Each role is an ass
 | Role | Used for |
 |------|----------|
 | `orchestrator` | The chat, and drafting tasks from your requests |
-| `executor` | Running a task — writing the files in `output[]` |
+| `executor` | Implementing a task, including additional files needed for its outcome |
 | `reviewer` | The QA verdict on each acceptance criterion |
 | `auxiliary` | Read-only helper calls: failure diagnosis, the memory judge, and the skill helpers in Settings |
 
@@ -21,23 +21,23 @@ config_version: 1
 roles:
   orchestrator: { agent: claude, model: claude-opus-5-5, effort: medium }
   executor:     { agent: codex,  model: gpt-6-luna,      effort: medium }
-  reviewer:     { agent: codex,  model: gpt-6-luna,      effort: medium }
+  reviewer:     { agent: claude, model: claude-sonnet-5-5, effort: medium }
   auxiliary:    { agent: codex,  model: gpt-5.6-luna }
 ```
 
-Edit roles in **Settings → Model routing**, or by hand in the file.
+Edit roles in **Settings → Model routing**, including project-specific assignments, or by hand in the file. Registered adapters and globally configured CLIs extend the available agents. Capability checks determine which can execute tasks or provide chat sessions.
 
 ## Role fields
 
 <ParamField path="agent" type="string" required>
-  Who runs the call:
+  Who runs the call. Common built-in choices include:
 
   - `claude` — the Claude Code CLI
   - `codex` — the Codex CLI
   - `opencode` — the OpenCode CLI
   - `api` — a direct API call through a provider (needs an API key)
 
-  CLI agents use the plan you are already logged into. Only `api` costs money per call.
+  CLI agents use the plan you are already logged into. API roles use provider billing. CLI roles use the authentication and billing configured in that CLI.
 </ParamField>
 
 <ParamField path="model" type="string" required>
@@ -60,7 +60,7 @@ For each task run, OrchestOS resolves the executor in this order:
 2. **The task's own API model** — if the task sets `executor_model` without a CLI engine, it runs as an `api` call through the task's `executor` provider.
 3. **The Executor role** — otherwise, the task uses `roles.executor`.
 
-The reviewer always comes from `roles.reviewer`.
+The reviewer comes from `roles.reviewer`. It runs when acceptance criteria, applicable review gates, or the non-coder profile require review; otherwise QA is `skipped`. Assigning another model does not by itself prove the review is independent or correct.
 
 ```yaml
 # tasks.yaml — pin one task to a specific CLI and model

@@ -1,123 +1,82 @@
 ---
-title: "Installing OrchestOS: Prerequisites and Setup Guide"
+title: "Install OrchestOS"
 sidebarTitle: "Installation"
-description: "Install OrchestOS with Bun ≥ 1.1, build the dashboard, connect the coding CLIs you already use, and add API keys only if a role needs them."
+description: "Install Bun, build the dashboard, and connect your coding agents."
 ---
-
-OrchestOS runs on Bun, uses git worktrees as its sandbox, and calls the coding CLIs installed on your machine. This page covers prerequisites, the automated installer, manual setup, and optional API keys.
 
 ## Prerequisites
 
-- **Bun ≥ 1.1** — runtime and package manager. Install it from [bun.sh](https://bun.sh).
-- **git** — required for the worktree sandbox.
-- **At least one coding CLI**, logged in — `claude` (Claude Code), `codex`, or `opencode`. OrchestOS uses them with your own plan. You can skip this only if every role uses `agent: api`.
+- Bun ≥ 1.1 for the runtime and package manager.
+- git for repository and worktree operations.
+- Authenticated coding CLIs for CLI roles, or provider credentials for API roles.
 
 ```bash
 bun --version
 git --version
-claude --version   # or: codex --version / opencode --version
 ```
 
-<Note>
-  Bun is required; Node.js and Deno are not supported as runtimes. Bun and Node.js can coexist.
-</Note>
+Install Bun if needed:
 
-## Option 1: Automated installer
+```bash
+curl -fsSL https://bun.sh/install | bash
+```
 
-The installer checks for Bun (installing it if missing), runs `bun install`, builds the dashboard UI, creates `~/.orchestos/.env`, and starts the dashboard.
+## Automated installation
+
+Clone the repository and run the installer for your platform:
 
 <CodeGroup>
-  ```bash macOS / Linux
-  git clone https://github.com/cagr1/orchestos
-  cd orchestos
-  bash install.sh
-  ```
+```bash macOS / Linux
+git clone https://github.com/cagr1/orchestos
+cd orchestos
+bash install.sh
+```
 
-  ```powershell Windows (PowerShell)
-  git clone https://github.com/cagr1/orchestos
-  cd orchestos
-  powershell -ExecutionPolicy Bypass -File install.ps1
-  ```
+```powershell Windows
+git clone https://github.com/cagr1/orchestos
+cd orchestos
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
 </CodeGroup>
 
-The installer creates `~/.orchestos/.env` with an empty `OPENROUTER_API_KEY` line. Leave it empty if every role uses a CLI agent.
+The installers install dependencies, build the dashboard, and prepare the global environment file. Windows support still has open smoke-test and process compatibility work; do not treat the installer as evidence that every workflow has been verified there.
 
-## Option 2: Manual install
+## Manual installation
 
-<Steps>
-  <Step title="Install Bun">
-    ```bash
-    curl -fsSL https://bun.sh/install | bash
-    ```
-  </Step>
+```bash
+git clone https://github.com/cagr1/orchestos
+cd orchestos
+bun install
+bun run build:app
+```
 
-  <Step title="Clone, install, and build the dashboard">
-    ```bash
-    git clone https://github.com/cagr1/orchestos
-    cd orchestos
-    bun install
-    bun run build:app
-    ```
+Add an optional alias to your shell profile:
 
-    The dashboard is a React app built from `src/dashboard/app/` into `src/dashboard/app/dist/`. That folder is generated and not committed. `orchestos dashboard` rebuilds it automatically if it is missing.
-  </Step>
+```bash
+alias orchestos="bun /path/to/orchestos/src/cli.ts"
+```
 
-  <Step title="Add the shell alias (optional)">
-    ```bash
-    # ~/.bashrc or ~/.zshrc
-    alias orchestos="bun /path/to/orchestos/src/cli.ts"
-    ```
-
-    Reload your shell with `source ~/.zshrc` (or `~/.bashrc`).
-  </Step>
-</Steps>
+Reload the profile or open a new terminal. The React dashboard bundle is generated under `src/dashboard/app/dist/`. Starting the dashboard rebuilds it if missing.
 
 ## API keys (optional)
 
-No API key is needed if every role uses a CLI agent. Keys are only used by roles set to `agent: api` (OpenRouter by default) and for embeddings.
+CLI roles can use an existing login without an OrchestOS API key. For API roles, store provider credentials in `~/.orchestos/.env` or configure them through **Settings → API & Models**.
 
-```bash
-mkdir -p ~/.orchestos
-cat > ~/.orchestos/.env <<EOF
-OPENROUTER_API_KEY=sk-or-...    # roles with agent: api (default provider)
-ANTHROPIC_API_KEY=sk-ant-...    # roles with agent: api, provider: anthropic
-OPENAI_API_KEY=sk-...           # embeddings (text-embedding-3-small)
-EOF
+```dotenv
+OPENROUTER_API_KEY=<your-openrouter-key>
+ANTHROPIC_API_KEY=<your-anthropic-key>
+OPENAI_API_KEY=<your-openai-key>
 ```
 
-| Key | When it is used |
-|-----|-----------------|
-| `OPENROUTER_API_KEY` | A role with `agent: api` and no `provider`, or `provider: openrouter` |
-| `ANTHROPIC_API_KEY` | A role or task that calls Anthropic directly |
-| `OPENAI_API_KEY` | Semantic re-ranking of context suggestions during `orchestos index` |
+These keys serve the corresponding API providers. Embedding-based code indexing has been retired; it is not a reason to add an OpenAI key.
 
-<Warning>
-  `~/.orchestos/.env` holds secrets. It lives in your home directory so it stays outside every project repository. Do not commit it.
-</Warning>
+Keep credentials out of project files and prompts. Child environments are filtered, but CLI adapters retain their supported provider key variables. See [Sandbox](/concepts/sandbox#credentials-and-boundaries) for the limits of this protection.
 
-## Verify the installation
+## Verify and launch
 
 ```bash
 orchestos setup
+orchestos dashboard
 ```
 
-`setup` reports Bun, git, the detected CLIs, and your config. Then start the dashboard:
-
-```bash
-orchestos dashboard   # http://localhost:4242
-```
-
-## Troubleshooting
-
-**`orchestos: command not found`** — the alias is not set or your shell profile was not reloaded.
-
-**A role fails with "sin asignar" / unassigned** — that role has no agent. Assign it in **Settings → Model routing**.
-
-**A CLI agent is not detected** — make sure the binary is on your `PATH` and that you are logged in (run it once by itself).
-
-**Bun installed but not detected** — open a new terminal; the installer adds `~/.bun/bin` to `PATH` for new sessions.
-
-## Next steps
-
-- [Quickstart](/quickstart) — your first task from the dashboard.
-- [Configuration](/configuration) — roles, `orchestos.config.yaml`, and `CONSTITUTION.md`.
+Open `http://localhost:4242`. Use `orchestos dashboard --port 3000` for another port. Continue with [Quickstart](/quickstart) or [Configuration](/configuration).
