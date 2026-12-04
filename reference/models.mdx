@@ -25,12 +25,12 @@ roles:
   auxiliary:    { agent: codex,  model: gpt-5.6-luna }
 ```
 
-Edit roles in **Settings → Model routing**, including project-specific assignments, or by hand in the file. Registered adapters and globally configured CLIs extend the available agents. Capability checks determine which can execute tasks or provide chat sessions.
+Edit roles in **Settings → Model routing**, including project-specific assignments, or by hand in the file. Registered adapters and globally configured CLIs extend the available agents. The role loader accepts `claude`, `codex`, `opencode`, `api`, and custom global IDs; it rejects `local`. Capability checks determine which can execute tasks or provide chat sessions.
 
 ## Role fields
 
 <ParamField path="agent" type="string" required>
-  Who runs the call. Common built-in choices include:
+  Who runs the call. Built-in choices are:
 
   - `claude` — the Claude Code CLI
   - `codex` — the Codex CLI
@@ -60,7 +60,7 @@ For each task run, OrchestOS resolves the executor in this order:
 2. **The task's own API model** — if the task sets `executor_model` without a CLI engine, it runs as an `api` call through the task's `executor` provider.
 3. **The Executor role** — otherwise, the task uses `roles.executor`.
 
-The reviewer comes from `roles.reviewer`. It runs when acceptance criteria, applicable review gates, or the non-coder profile require review; otherwise QA is `skipped`. Assigning another model does not by itself prove the review is independent or correct.
+The reviewer comes from `roles.reviewer`. It runs when acceptance criteria, applicable review gates, or the non-coder profile require review; otherwise QA is `skipped`. Assigning another model does not by itself prove the review is independent or correct. When executor and reviewer use the same agent and model, the harness logs a correlated-errors warning.
 
 ```yaml
 # tasks.yaml — pin one task to a specific CLI and model
@@ -72,12 +72,12 @@ The reviewer comes from `roles.reviewer`. It runs when acceptance criteria, appl
 ```
 
 <Note>
-  Tasks still record a `task_class` (`plan`, `implement`, `fix`, `review`, `doc`) for observability, but the class no longer selects a model. Earlier versions routed by keyword to `planner` / `executor_heavy` / `executor_light`; that routing was replaced by the roles.
+  Tasks record a `task_class` (`plan`, `implement`, `fix`, `review`, `doc`) for observability and automatic phase skills. Without it, the harness classifies the description. The class no longer selects a model. Earlier versions routed by keyword to `planner` / `executor_heavy` / `executor_light`; that routing was replaced by the roles.
 </Note>
 
 ## Task rules
 
-When you work across several CLIs, you can send specific tasks to a specific agent with declarative rules. They are applied when a task is drafted and written into the task's `engine`, `executor_model`, and `cli_effort` fields. Edit them in **Settings → Task rules** or in the config file:
+When you work across several CLIs, you can send specific tasks to a specific agent with declarative rules. They are applied when a task is drafted and written into the task's `engine`, `executor_model`, and `cli_effort` fields. Edit the **Task rules** row inside **Settings → Model routing** (`routing-rules`) or the config file:
 
 ```yaml
 taskAgentRules:
@@ -105,3 +105,18 @@ Older configs used `models.planner / executor_heavy / executor_light / default /
 | `models.qa` | `roles.reviewer` (as `agent: api`) |
 
 `executor_light` and `default` have no role equivalent. An explicit `roles.<name>` always wins; set it to `null` to unassign a role that would otherwise be migrated.
+
+## Task engines and detected CLIs
+
+| Engine | Execution |
+|---|---|
+| `single-shot` | One API response parsed into file output. |
+| `agentic` | API tool-use loop. |
+| `external` | Claude Code CLI. |
+| `codex` | Codex CLI. |
+| `opencode` | OpenCode CLI. |
+| `cli:<id>` | Custom CLI declared in global configuration. |
+
+The registry also detects `deepseek`, `gemini`, `kimi`, and `glm` binaries. Detection alone does not give them a built-in task executor or chat adapter.
+
+Use raw custom IDs in role assignments and task rules. Generic task execution requires a worktree and does not add a helper-role chat adapter. See [Custom CLIs](/reference/config#custom-clis) for prompt templates and capability limits.

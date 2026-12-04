@@ -56,6 +56,8 @@ Add an optional alias to your shell profile:
 alias orchestos="bun /path/to/orchestos/src/cli.ts"
 ```
 
+Node.js does not replace Bun as the runtime. Applicable JavaScript syntax checks also need Node.js; Rust and Go checks require their toolchains.
+
 Reload the profile or open a new terminal. The React dashboard bundle is generated under `src/dashboard/app/dist/`. Starting the dashboard rebuilds it if missing.
 
 ## API keys (optional)
@@ -73,6 +75,8 @@ These keys serve the corresponding API providers. Embedding-based code indexing 
 Keep credentials out of project files and prompts. Child environments are filtered, but CLI adapters retain their supported provider key variables. See [Sandbox](/concepts/sandbox#credentials-and-boundaries) for the limits of this protection.
 
 ## Verify and launch
+
+Run `setup` from the installation directory. It checks Bun, `node_modules`, `bun.lock` or `bun.lockb`, AI session availability, optional API keys, `tasks.yaml`, and `db.sqlite`. It does not check git. If your project has no task file, create one with `orchestos task init ./my-project`.
 
 ```bash
 orchestos setup

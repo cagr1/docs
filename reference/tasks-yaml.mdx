@@ -4,7 +4,7 @@ sidebarTitle: "tasks.yaml"
 description: "Task definitions, checks, approval modes, and managed recovery fields."
 ---
 
-`tasks.yaml` stores task declarations and their current execution state. The dashboard and CLI use the same file.
+`tasks.yaml` stores task declarations and their current execution state. The dashboard and CLI use the same file. Place it at the project root with a nonempty `project` name and a `tasks` array.
 
 ## Top-level fields
 
@@ -18,15 +18,15 @@ description: "Task definitions, checks, approval modes, and managed recovery fie
 
 | Field | Meaning |
 |---|---|
-| `id` | Required unique kebab-case ID |
+| `id` | Required unique ID matching `^[a-z0-9]+(-[a-z0-9]+)*$` |
 | `description` | Required non-empty task brief |
 | `output` | Required non-empty array of intended relative paths; additional implementation files can enter effective outputs |
-| `input` | Relative paths included as prompt context; defaults to `[]`, with no code-graph suggestions |
-| `engine` | Registered CLI engine, or `single-shot` / `agentic` for API execution |
+| `input` | Relative paths included as prompt context; omitted or `null` becomes `[]`, with no code-graph suggestions |
+| `engine` | `external` (Claude Code), `codex`, `opencode`, `cli:<id>` for a global custom CLI, or `single-shot` / `agentic` for API execution |
 | `executor_model` | Per-task model override |
 | `executor` | API provider: `openrouter` (default), `anthropic`, `openai`, or legacy gated `codex` |
 | `cli_effort` | Non-empty effort string interpreted by the CLI |
-| `approvalMode` | `supervised`, `auto-edit`, or `full` |
+| `approvalMode` | `supervised`, `auto-edit`, or `full`; absent requests `full`. Engines without action-approval support use full access. |
 | `task_class` | `plan`, `implement`, `fix`, `review`, or `doc`; otherwise classified from the description |
 | `skill` | Primary skill ID, subject to project activation |
 | `acceptance_criteria` | Observable criteria evaluated by QA |
@@ -44,8 +44,21 @@ See [Model routing](/reference/models#how-a-task-picks-its-executor) for overrid
 |---|---|---|
 | `cmd` | Required | Command to execute |
 | `cwd` | Effective project root | Working directory inside the project |
-| `expect_exit` | `0` | Exit code treated as success |
-| `timeout_ms` | `60000` | Timeout in milliseconds |
+| `expect_exit` | `0` | Nonnegative integer exit code treated as success |
+| `timeout_ms` | `60000` | Positive integer timeout in milliseconds |
+
+Checks can be command strings or objects:
+
+```yaml
+checks:
+  - bun run lint
+  - cmd: bun run typecheck
+    cwd: .
+    timeout_ms: 60000
+    expect_exit: 0
+```
+
+Commands run as an executable and arguments. The parser rejects `&&`, `||`, `;`, backticks, and `$(`. Declare separate checks instead. Output retains up to 2,000 characters per stream.
 
 The harness can generate internal trusted checks. Do not use the internal `trusted` marker as a way to bypass command validation in task declarations.
 
@@ -92,3 +105,7 @@ tasks:
 Let OrchestOS maintain these fields. Exhaustion normally becomes `paused`; `failed_permanent` remains accepted for compatibility. Use the dashboard recovery actions rather than deleting recovery metadata to retry.
 
 `done` can also result from a user **Apply** override. Read the QA verdict and check evidence separately. See [Task recovery](/guides/task-workflow#recover-an-attempt).
+
+## Dependency validation
+
+Parsing rejects duplicate task IDs but does not reject dependency cycles. Missing or unfinished prerequisites prevent execution. `task run --id` marks an unfinished dependency as `blocked`; `--all` selects ready pending tasks, stops on failure or blockage, and caps the loop at 20 iterations.

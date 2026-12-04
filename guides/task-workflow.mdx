@@ -38,7 +38,7 @@ orchestos task run ./my-project --explain add-button
 orchestos task run ./my-project --id add-button
 ```
 
-`--explain` shows the task plan without execution or a model call. `--clarify add-button` offers a keyword-based ambiguity check and a chance to append clarification; it is not a semantic planning conversation.
+`--explain` shows metadata, resolved model and executor, inputs, checks, and criteria without execution or a model call. It does not render the full enriched prompt. `--clarify add-button` offers a keyword-based ambiguity check and a chance to append clarification; it is not a semantic planning conversation.
 
 The harness prepares context and a worktree, runs the executor, validates effective paths, runs checks, and requests QA when required. Successful work is committed and merged. Failed work is retained for recovery.
 
@@ -98,4 +98,4 @@ In the dashboard, **Runs** separates check evidence, the reviewer's assessment, 
 orchestos task run ./my-project --all
 ```
 
-The runner processes eligible tasks in dependency order. For graph execution with time and cost circuit breakers, see the [CLI reference](/reference/cli#graph-execution).
+The runner processes eligible pending tasks in dependency order for up to 20 iterations. It stops on failure or blockage, and exits with an error if no pending task is executable. For graph execution with time and cost circuit breakers, see the [CLI reference](/reference/cli#graph-execution).

@@ -16,7 +16,6 @@ See [Model routing](/reference/models) for task overrides and routing rules.
 
 ```yaml
 config_version: 1
-requireSpec: false
 permissionMode: yolo
 apiMode: single-shot
 agentic:
@@ -25,7 +24,7 @@ external:
   timeoutMs: 1200000
 ```
 
-- `requireSpec: true` requires an approved task spec before execution.
+- The harness supports a `requireSpec` approval gate, but the current YAML loader does not retain this field. Setting it in YAML alone does not enable the gate. See [Specs](/guides/specs).
 - `permissionMode` controls confirmation for tasks created from chat. `manual` holds every task for confirmation; `yolo` auto-launches tasks only when no declared output already exists.
 - `apiMode` selects single-shot or tool-use execution for API agents.
 - `agentic.maxIterations` limits API tool-use rounds per attempt.
@@ -53,3 +52,28 @@ orchestos config show ./my-project
 ```
 
 `config init` refuses to overwrite an existing file. `config show` displays the resolved settings and routing information.
+
+## Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `ORCHESTOS_HOME` | Overrides the home root. State lives in `<ORCHESTOS_HOME>/.orchestos`, not directly in the supplied directory. |
+| `ORCHESTOS_DASHBOARD_TOKEN` | Overrides the persisted dashboard authentication token. |
+| `OS_ENABLE_EXEC_CODEX` | Set to `1` to accept legacy `executor: codex`; separate from `engine: codex`. |
+| `ORCHESTOS_API_URL` | Dashboard URL for `skill curate` and `skill import`; default `http://localhost:4242`. |
+| `OLLAMA_HOST` | Setting stored by the dashboard. Current local chat and model probes use `http://localhost:11434` directly; this setting does not redirect them. |
+
+## Stored files
+
+| Path | Contents |
+|---|---|
+| `~/.orchestos/config.yaml` | Global fallback configuration and trusted custom CLIs. |
+| `~/.orchestos/.env` | Optional credentials and settings. |
+| `~/.orchestos/db.sqlite` | Projects, runs, memory, and instincts. |
+| `~/.orchestos/dashboard-token` | Generated dashboard authentication token. |
+| `~/.orchestos/profile.json` | Whether you write code; the noncoding profile requires review. |
+| `~/.orchestos/skills/` | Reusable skill library. |
+| `.orchestos/skills.json` | Project activation of library skills. |
+| `.orchestos/specs/` | Project specs. |
+
+Home paths use `ORCHESTOS_HOME` when set. See [Skills](/guides/skills) and [Specs](/guides/specs).

@@ -4,20 +4,20 @@ sidebarTitle: "Specs"
 description: "Define observable acceptance criteria and optionally require approval before execution."
 ---
 
-A spec records a task's intended outcome before execution. Specs live at `.orchestos/specs/<task-id>.md`. Enable `requireSpec: true` when you want the harness to require approval before a task runs; the default is `false`.
+A spec records a task's intended outcome before execution. Specs live at `.orchestos/specs/<task-id>.md`. The harness can require approval through `requireSpec`, but the current YAML loader does not retain that field. See [the gate limitation](#enable-or-disable-the-gate).
 
 ## Create, review, and approve
 
 ```bash
 orchestos spec create add-button --project ./my-project
-orchestos spec draft add-button --project ./my-project
+orchestos spec draft add-button --project ./my-project --description "Add a disabled button"
 orchestos spec lint add-button --project ./my-project
 orchestos spec approve add-button --project ./my-project
 ```
 
-`create` scaffolds the file. `draft` generates a starting point with a model. Review the body before approving. `lint` exits with findings for unstructured criteria and incomplete capability deltas.
+`create` scaffolds the file. `draft` requires `--description <text>` and generates a starting point with a model; it also accepts `--design`. Review the body before approving. `lint` exits with findings for unstructured criteria and incomplete capability deltas.
 
-Approval validates the criteria section and rejects a spec with pending clarification or pending design review. It does not automatically require a clean `spec lint` result, so run lint separately.
+Approval validates the criteria section and rejects a spec with pending clarification or pending design review. Resolve clarification by setting `clarify` to `resolved` or `none`. It does not automatically require a clean `spec lint` result, so run lint separately.
 
 ## Required criteria heading
 
@@ -67,12 +67,9 @@ Lint requires matching `## ADDED`, `## MODIFIED`, or `## REMOVED` sections for n
 
 ## Enable or disable the gate
 
-```yaml
-# orchestos.config.yaml
-requireSpec: true
-```
+The harness checks approval before sandbox setup when its supplied configuration has `requireSpec: true`. A missing or unapproved spec stops execution.
 
-With the gate enabled, a missing or unapproved spec stops execution before the executor call. Approve the spec or change the project setting when that policy no longer fits your workflow. Spec approval is not a replacement for the task's checks and QA criteria.
+The current YAML loader does not retain `requireSpec`. Setting it in `orchestos.config.yaml` alone does not activate the gate. Spec approval is not a replacement for the task's checks and QA criteria.
 
 ## Other commands and fields
 

@@ -4,7 +4,7 @@ sidebarTitle: "Config file"
 description: "Role assignments, execution settings, permissions, and global CLI definitions."
 ---
 
-Configuration resolves from a project file, then global configuration, then defaults. Role defaults are empty: assign the roles you need before running work.
+Configuration tries `<project>/orchestos.config.yaml`, then `~/.orchestos/config.yaml`, then defaults. The first readable, parseable file wins; project and global settings do not merge. The selected file resolves against defaults. Global custom CLI declarations load separately. Role defaults are empty: assign the roles you need before running work.
 
 ## Inspect or initialize
 
@@ -13,7 +13,7 @@ orchestos config init ./my-project
 orchestos config show ./my-project
 ```
 
-The initializer refuses to overwrite an existing file. Use model IDs offered by your selected agent, rather than copying an old example blindly.
+The initializer refuses to overwrite an existing file. It writes legacy `models.planner`, `executor_heavy`, `executor_light`, and `default` entries using OpenRouter `deepseek/deepseek-v4-flash`. Its `roles` and `qa` examples are commented out; assign missing roles before execution. Use model IDs offered by your selected agent.
 
 ## Fields
 
@@ -22,15 +22,15 @@ The initializer refuses to overwrite an existing file. Use model IDs offered by 
 | `config_version` | `1` | Configuration version |
 | `roles` | `{}` | Assignments for `orchestrator`, `executor`, `reviewer`, and `auxiliary` |
 | `taskAgentRules` | None | Routing rules matched by output glob or skill ID |
-| `requireSpec` | `false` | Require an approved spec before executing a task |
+| `requireSpec` | `false` | Harness-only gate; the current YAML loader does not retain this field |
 | `permissionMode` | `yolo` | Chat task-launch policy: `yolo` or `manual` |
 | `apiMode` | `single-shot` | API executor mode: `single-shot` or `agentic` |
-| `agentic.maxIterations` | `15` | API tool-use rounds within an attempt |
-| `external.timeoutMs` | `1200000` | CLI-call wall-clock limit in milliseconds |
+| `agentic.maxIterations` | `15` | API tool-use rounds within an attempt; integer from `1` to `100` |
+| `external.timeoutMs` | `1200000` | CLI-call wall-clock limit in milliseconds; integer from `60000` to `86400000` |
 | `sandbox.derivedFiles` | `[]` | Exact generated files sandbox setup may discard when dirty |
 | `clis` | None | Custom CLI definitions accepted only from global configuration |
 
-Each role is `{ agent, model, effort?, provider? }`. The agent must be registered or globally configured. The API agent supports provider routing; CLI agents use their own model catalogs and permissions. Invalid role entries are reported rather than silently replaced.
+Each role is `{ agent, model, effort?, provider? }`. Agent and model must be nonempty strings. Supported role agents are `claude`, `codex`, `opencode`, `api`, and globally configured custom IDs; the loader rejects `local`. The API agent supports provider routing; CLI agents use their own model catalogs and permissions. Invalid role entries are ignored with a warning. A missing role raises `RoleUnassignedError` when needed.
 
 Per-task action approval uses `approvalMode`, not `permissionMode`. See [Dashboard](/guides/dashboard#approval-modes).
 
@@ -38,7 +38,6 @@ Per-task action approval uses `approvalMode`, not `permissionMode`. See [Dashboa
 
 ```yaml
 config_version: 1
-requireSpec: false
 permissionMode: manual
 apiMode: agentic
 agentic:
@@ -49,13 +48,15 @@ sandbox:
   derivedFiles: [reports/generated-summary.json]
 ```
 
-Only list reproducible generated files in `sandbox.derivedFiles`: the sandbox may restore tracked entries before worktree operations.
+Only list reproducible generated files in `sandbox.derivedFiles`: the sandbox may restore tracked entries before worktree operations. Paths must be exact and relative, without backslashes, parent traversal, or directory paths.
 
 See [Model routing](/reference/models) for role assignments and task-rule examples.
 
 ## Custom CLIs
 
-Global `clis` entries contain `id`, `label`, `command`, `args`, and optional `modelArgs`, `models`, and `timeoutMs`. Project configuration cannot authorize an executable by adding a `clis` entry. Capabilities determine whether an adapter can serve a chat session or execute tasks.
+Global `clis` entries contain `id`, `label`, `command`, `args`, and optional `modelArgs`, `models`, and `timeoutMs`. Project configuration cannot authorize an executable by adding a `clis` entry. The timeout accepts integers from `60000` to `86400000`. Use the raw ID in roles and task rules, and `cli:<id>` in a task's `engine`. Generic CLI tasks require a worktree. Their `args` can contain `{prompt}`; otherwise the prompt goes to stdin. `modelArgs` can contain `{model}`.
+
+Capabilities determine whether an adapter can serve a chat session or execute tasks. A custom task engine does not add the chat adapter required by helper role calls. Worktree execution does not guarantee operating-system read isolation or action approvals.
 
 ## Legacy fields
 

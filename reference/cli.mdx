@@ -31,24 +31,30 @@ orchestos task run ./my-project --all
 
 | `task run` option | Purpose |
 |---|---|
-| `--id <task-id>` | Select one task |
-| `--all` | Process pending tasks in dependency order |
-| `--explain <task-id>` | Show the plan without execution or a model call |
+| `--id <task-id>` | Select one task; exits with status `1` unless it finishes `done` |
+| `--all` | Process ready pending tasks for up to 20 iterations; stop on failure or blockage |
+| `--explain <task-id>` | Show task metadata, resolved model and executor, inputs, checks, and criteria without execution or a model call; does not render the full enriched prompt |
 | `--clarify <task-id>` | Offer clarification before executing |
 | `--keep-worktree` | Retain worktree for debugging; implies worktree sandbox |
 | `--sandbox <mode>` | `auto` (default), `worktree`, or `cwd` |
-| `--project-id <project-id>` | Associate run evidence with a registered project |
+| `--project-id <project-id>` | Associate run evidence with this project ID; otherwise use `ORCHESTOS_PROJECT_ID` or the project registered for the path |
 | `--model <model>` | Transient model override |
 | `--engine <engine>` | Transient engine override |
 
-Overrides do not persist in `tasks.yaml`. Use task fields or routing rules for persistent selection.
+`task init` creates two starter tasks and refuses to overwrite `tasks.yaml`. Edit them before running. `list` shows status and dependencies; `status` also shows retries, QA, and accumulated cost.
+
+Overrides do not persist in `tasks.yaml`. Valid engines include `single-shot`, `agentic`, `external` (Claude Code), `opencode`, `codex`, and `cli:<id>` for globally configured custom CLIs. Use task fields or routing rules for persistent selection.
+
+If no pending task has all dependencies `done`, `--all` reports the blocked tasks and exits with an error.
 
 ```bash
 # Run from the project directory
 orchestos task diagnose add-button
 ```
 
-Diagnosis analyzes recent failures through the Auxiliary role. `--model <model>` selects an API model override. It does not execute a repair.
+Diagnosis reads up to three recent runs for the task and project through the Auxiliary role. `--model <model>` selects an API model override through OpenRouter. It does not edit the task or execute a repair.
+
+Patterns are `deterministic_check`, `qa_specific_criterion`, `parse_error`, `rate_limit`, `scope_creep`, and `unknown`. Rate-limit diagnosis includes HTTP 429 and token quota errors. Recorded failure classifications can supply a diagnosis without a model call.
 
 ## Graph execution
 
@@ -65,7 +71,18 @@ For one ad-hoc task:
 orchestos run --project ./my-project   --task "Add a health endpoint"   --output src/routes/health.ts
 ```
 
-Other options include `--skill <id>`, `--file <paths>` for comma-separated input paths, `--dry-run`, `--sandbox <mode>`, and `--keep-worktree`.
+| `run` option | Purpose |
+|---|---|
+| `--task <description>` | Required unless `--graph` is set |
+| `--output <paths>` | Comma-separated intended outputs; required unless `--graph` is set |
+| `--file <paths>` | Comma-separated input paths |
+| `--skill <id>` | Primary skill ID |
+| `--project <path>` | Project root; defaults to the current directory |
+| `--dry-run` | Print the ad hoc prompt or graph plan without execution |
+| `--max-cost <usd>` | Graph cost circuit breaker |
+| `--max-minutes <n>` | Graph wall-clock circuit breaker |
+| `--sandbox <mode>` | `auto` (default), `worktree`, or `cwd` |
+| `--keep-worktree` | Retain a worktree for inspection; implies worktree mode |
 
 ## Run evidence
 
@@ -77,14 +94,14 @@ orchestos runs --export
 orchestos runs --analyze --last 20
 ```
 
-`--export` writes `runs-export.json` in the current directory. `--analyze` calls the Auxiliary role to look for recurring patterns and possible lessons.
+`--limit` defaults to `10`; `--last` defaults to `20`. `--export` writes `runs-export.json` in the current directory. `--analyze` uses the current registered project's runs, or unscoped runs when no project is registered. It needs at least three runs and calls the Auxiliary role to look for recurring patterns. Patterns with frequency at least `3` can create unverified instinct proposals.
 
 ## Specs
 
 ```bash
 orchestos spec create add-button --project ./my-project
 orchestos spec create complex-task --design --project ./my-project
-orchestos spec draft add-button --project ./my-project
+orchestos spec draft add-button --project ./my-project --description "Add a disabled button"
 orchestos spec show add-button --project ./my-project
 orchestos spec list ./my-project --all
 orchestos spec lint add-button --project ./my-project
@@ -93,7 +110,7 @@ orchestos spec approve add-button --project ./my-project
 orchestos spec archive add-button --project ./my-project
 ```
 
-`spec draft` also accepts `--description <text>`. Review generated content before approval. See [Specs](/guides/specs) for the literal criteria heading required by the validator.
+`spec draft` requires `--description <text>` and also accepts `--design`. Review generated content before approval. See [Specs](/guides/specs) for the literal criteria heading required by the validator.
 
 ## Skills
 
@@ -104,9 +121,13 @@ orchestos skill build --project ./my-project
 orchestos skill build --target claude --id my-skill
 orchestos skill scaffold --language TypeScript --id typescript-rules
 orchestos skill languages
+orchestos skill curate "Use the shared billing client" --save
+orchestos skill import <url>
 ```
 
-`skill scaffold` also accepts `--out <path>`. Build artifacts go under `dist/skills/`; task execution reads definitions directly. See [Skills](/guides/skills).
+`skill scaffold` requires `--language <lang>`. Its default ID is `<language>-development`, and its default output is `skills/<id>.yaml`; `--out <path>` selects another path. `skill build` accepts `--target <claude\|cursor\|openai>`, `--id <id>`, and `--project <path>`. Artifacts go under `dist/skills/<target>/`; task execution reads YAML definitions directly.
+
+`skill curate` generates YAML; `--save` saves it through the dashboard. `skill import` fetches, normalizes, and saves a URL through the dashboard. Both need the dashboard at `ORCHESTOS_API_URL` or `http://localhost:4242`. See [Skills](/guides/skills).
 
 ## Lessons
 
@@ -121,16 +142,20 @@ orchestos instinct reject <id>
 orchestos instinct set-confidence <id> 0.85
 ```
 
-`add` supports `--confidence <value>` and creates a global manual lesson. `propose` uses the current registered project's scope. The positional trigger/action syntax in older examples no longer matches the CLI. See [Instincts](/guides/instincts).
+`add` requires `--trigger` and `--action`. It supports `--confidence <0-1>` (default `1.0`) and creates a verified global manual lesson. `propose` uses the current registered project's scope. The positional trigger/action syntax in older examples no longer matches the CLI. See [Instincts](/guides/instincts).
 
 ## Memory
 
 ```bash
-orchestos memory conflicts --project ./my-project
+orchestos memory conflicts --project <project-id>
 orchestos memory resolve <conflict-id>
 ```
 
-Conflict inspection supports a saved project name or path. Resolution marks a conflict resolved; inspect the entries before accepting that decision.
+`memory conflicts` lists unresolved conflicts. Although help describes `--project` as a name or path, the implementation filters by the stored project ID directly. Omit it to list all unresolved conflicts.
+
+The Auxiliary memory judge compares a new entry with a BM25 candidate. Relations are `conflict_with`, `supersedes`, `compatible`, `scoped`, `related`, and `not_conflict`, with confidence and an explanation. Malformed output falls back to `not_conflict` with low confidence.
+
+`memory resolve` marks the record resolved without changing its memory entries. It exits with status `1` if the record is missing or already resolved. Inspect the entries before accepting that decision.
 
 ## Context and roadmaps
 
@@ -143,20 +168,21 @@ orchestos context roadmap show ./my-project
 orchestos context roadmap check ./my-project
 ```
 
-`compress` creates `CONTEXT.md`. `roadmap check` reports detected verification signals; read missing checks rather than treating absent verification as success.
+`context show` prints saved context; `context update` re-detects context on disk and in SQLite; `context list` lists saved projects. `compress` creates `CONTEXT.md` and prints token estimates. `context roadmap show` prints the cached `docs/roadmaps/project-profile.md`; `context roadmap check` regenerates it from detected verification signals. Read missing checks rather than treating absent verification as success.
 
 ## Configuration
 
 ```bash
 orchestos config init ./my-project
 orchestos config show ./my-project
+orchestos config show -p ./my-project
 ```
 
-See the [config reference](/reference/config) for settings and [Model routing](/reference/models) for selection precedence.
+`config show` also accepts `--project <path>` and shows routing for pending tasks. See the [config reference](/reference/config) for settings and [Model routing](/reference/models) for selection precedence.
 
 ## Reset test data
 
-`orchestos reset --yes` deletes run data and unverified instincts in its reset scope and resets task states. It does not remove configuration, skills, project context, or memory entries. It is destructive; use it only when you intend to discard that test data, not as a routine task-recovery step.
+`orchestos reset --yes` requires a registered project for the current directory. It deletes that project's runs and unverified instincts, clears associated run references, and resets its task states to `pending` with retry metadata cleared. It does not remove configuration, skills, project context, or memory entries. It is destructive; use it only when you intend to discard that test data, not as a routine task-recovery step.
 
 ## Removed commands
 

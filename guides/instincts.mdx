@@ -12,13 +12,13 @@ An instinct is a reusable lesson with a trigger, an action, confidence, and veri
 orchestos instinct add   --trigger "WHEN task uses Stripe"   --action "Use the shared client in src/billing/stripe.ts"
 ```
 
-Manual lessons start at confidence `1.0` and `verified: true`. The CLI's manual `add` creates a global lesson. Run `instinct propose` from a registered project directory to scope a proposal to that project:
+Manual lessons start at confidence `1.0`, source `manual`, and `verified: true`. Use `--confidence <0-1>` to override the starting confidence. The CLI's manual `add` creates a global lesson. Run `instinct propose` from a registered project directory to scope a proposal to that project:
 
 ```bash
 orchestos instinct propose   --trigger "WHEN task touches billing"   --action "Use the shared billing client"
 ```
 
-Proposals start at confidence `0.6` and `verified: false`. You can also capture a lesson from a chat message through the app's remember flow.
+Proposals start at confidence `0.6`, source `auto`, and `verified: false`. You can also capture a lesson from a chat message through the app's remember flow.
 
 ## Review proposals
 
@@ -31,7 +31,7 @@ orchestos instinct reject <id>
 
 Approval sets verification and raises confidence by `0.1`, with a minimum of `0.8` and maximum of `1.0`. A proposal at `0.6` therefore becomes eligible at `0.8` after approval. Rejection deletes the lesson.
 
-`runs --analyze` can propose lessons from repeated patterns. Review the evidence before treating a repeated pattern as a project rule.
+`runs --analyze` needs at least three runs and can propose lessons from patterns with frequency at least `3`. Trigger deduplication trims text and ignores case within the project. Review the evidence before treating a repeated pattern as a project rule.
 
 ## Eligibility and scope
 

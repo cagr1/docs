@@ -15,7 +15,9 @@ The default address is `http://localhost:4242`. The server binds to loopback. Ad
 
 ## Chat and Dev
 
-**Chat** is a read-only conversation. **Dev** lets the orchestrator draft and run tasks. Both show conversation state, tool activity, and results. The workspace also provides files, diffs, terminals, and previews.
+**Chat** is a read-only conversation. **Dev** lets the orchestrator draft and run tasks. Both show conversation state, tool activity, and results. The workspace also provides files, diffs, terminals, previews, and session tabs. Type `@` in the composer to find a project file, or use **Go to file** to open one by name. You can attach up to five files per message. The context ring shows usage when the provider supplies it; hover or focus it for token details. CLI quota indicators depend on a supported quota source.
+
+Use **Stop** or its configured shortcut to stop a running turn. In **Settings → Chat**, choose **Queue message** or **Stop and send** for messages sent while the agent works. You can remove queued messages before they are sent.
 
 Task-launch confirmation depends on project `permissionMode`. In `manual`, every task waits for **Approve & Run**. In `yolo`, tasks with existing output files still wait for approval; tasks declaring only new files can launch automatically. Dirty working trees can require **Commit & Run**, with a file selection before committing.
 
@@ -29,11 +31,11 @@ The composer selects per-action behavior independently of task-launch confirmati
 | **Auto-edit** | `auto-edit` | Approves project edits and classified read-only commands; other commands can ask |
 | **Full access** | `full` | Automatically approves action requests |
 
-The action adapter can also remember an approval for the current task. Native CLI sandbox behavior still applies; **Full access** does not remove the harness's protected-path checks.
+Engines without action-approval support execute with full access. Supported approval requests offer **Approve**, **Reject**, and **Always approve in this task**. The last choice applies to that task. Native CLI sandbox behavior still applies; **Full access** does not remove the harness's protected-path checks.
 
 ## Task cards
 
-Cards show the current attempt and its evidence. **Stop** pauses an active task. **Resume** continues paused or interrupted work. **Retry** starts another attempt when recovery does not indicate a resumable state. **Apply** appears for failed or paused work with a preserved worktree.
+Cards show the current attempt and its evidence. Failed cards show the classified cause, failed check output, QA reason, and executor report when available. The report is labeled as unverified; earlier attempt reports stay folded. **Stop** pauses an active task. **Resume** continues paused or interrupted work. **Retry** starts another attempt when recovery does not indicate a resumable state. **Apply** appears for failed or paused work with a preserved worktree.
 
 Read [Task workflow](/guides/task-workflow#recover-an-attempt) before applying a result that failed verification. Task cards also expose diffs and undo for runs that have revertible commit evidence. Undo can report residual files or conflicts rather than claim a clean reversal.
 
@@ -57,6 +59,8 @@ Terminal controls expose **Stop** and **Restart**. A stopped server can be resta
 
 ## Project settings
 
+Project **General** settings control the display name, icon, base branch, and setup script. If no base branch is set, worktree setup uses the current branch.
+
 Under the project name, **General**, **Tasks**, **Runs**, **Graph**, **Memory**, **Specs**, **Skills**, **Instincts**, and **Plan** expose configuration and evidence. **Graph** currently displays project architecture context and repository state; import-based code indexing has been retired.
 
 - **Runs** separates deterministic results, QA, and the executor's reply.
@@ -64,4 +68,35 @@ Under the project name, **General**, **Tasks**, **Runs**, **Graph**, **Memory**,
 - **Skills** shows available definitions and project activation for library skills.
 - **Instincts** lets you review reusable lessons and confidence.
 
-Global settings include model routing, API providers, usage, editor, and terminal preferences. The CLI and dashboard share the same task files and SQLite data.
+Global **App** settings include **General**, **Appearance**, **Keybindings**, **Terminal**, **Editor**, **Chat**, and **Notifications**. **Agents** includes **Providers**, **Model routing**, **Executor**, and **API keys**. **Danger zone** sits under **Protect**.
+
+In **General**, choose English or Spanish and set **I write code**. The noncoding profile requires review. **Appearance** offers OrchestOS, Graphite, Carbon, and Light themes, plus interface scale. **Notifications** controls turn-finished alerts, input-needed alerts, and sound.
+
+**Task rules** is a row inside **Model routing** (`routing-rules`). The CLI and dashboard share the same task files and SQLite data.
+
+## Keyboard shortcuts
+
+Defaults use Cmd on macOS and Ctrl elsewhere for the primary modifier. Customize or reset them in **Settings → Keybindings**.
+
+| Action | Default |
+|---|---|
+| Command palette / search settings | Cmd/Ctrl+K |
+| Go to file | Cmd/Ctrl+P |
+| Open settings | Cmd/Ctrl+, |
+| Zoom in / out / reset | Cmd/Ctrl+=, Cmd/Ctrl+-, Cmd/Ctrl+0 |
+| Switch to Chat / Dev | Alt+1 / Alt+2 |
+| New chat | Alt+N |
+| Toggle sidebar | Cmd/Ctrl+B |
+| Toggle right panel | Cmd/Ctrl+Alt+B |
+| New terminal | Ctrl+backtick |
+| Close Dev tab | Alt+W |
+| Next / previous Dev tab | Alt+] / Alt+[ |
+| Stop a running turn | Escape |
+
+## Local authentication
+
+The server accepts **Host** values `localhost:<port>` and `127.0.0.1:<port>`. If an **Origin** header is present, it must match one of those HTTP origins. Invalid Host or Origin returns `403`.
+
+API requests require `x-orchestos-token`. The terminal WebSocket can pass the token as `t` in its query string. The server includes the browser token in the page HTML; open the printed dashboard URL normally. A missing or wrong API token returns `401` with `dashboard token required`.
+
+The token lives in `~/.orchestos/dashboard-token` unless you set `ORCHESTOS_DASHBOARD_TOKEN`. See [Configuration](/configuration).

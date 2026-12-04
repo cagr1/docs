@@ -16,11 +16,11 @@ orchestos task run ./my-project --id add-button --sandbox worktree
 
 Worktree setup requires a clean working tree, apart from runtime files and configured derived files. In the dashboard, **Commit & Run** lets you select dirty files to commit before launching. Check that selection before accepting it.
 
-Worktrees live under `.orchestos/worktrees/` on task branches. Setup can link the project's `node_modules` and run a configured setup script so verification has dependencies available.
+Worktrees live under `.orchestos/worktrees/` on task branches. Setup can link the project's `node_modules` and run a configured setup script so verification has dependencies available. Configure the base branch and setup script in project **General** settings; without a configured base branch, setup uses the current branch.
 
 ## Merge behavior
 
-The merge path collects effective output changes, creates a task commit, and advances the base branch. It can rebase when the base has moved. The code also handles squash merging when a fast-forward path does not apply; it does not promise that every merge uses `--ff-only`.
+The merge path collects effective output changes, creates a task commit, and advances the base branch. It can rebase when the base has moved. The code also handles squash merging when a fast-forward path does not apply; it does not promise that every merge uses `--ff-only`. If the base branch is not checked out in your working directory, it can advance that branch without switching your checkout.
 
 If integration conflicts, the attempt stays recoverable. Resolve the reported conflict rather than deleting the retained worktree.
 

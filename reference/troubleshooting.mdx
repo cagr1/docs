@@ -21,7 +21,7 @@ Use **Resume** on the card to launch another attempt. If a retained worktree exi
 
 Read the recorded command, exit code, timeout, and output. Run the failing command in the retained worktree when diagnosing the implementation. A failure can also mean dependencies or the required toolchain are missing.
 
-Set realistic `timeout_ms` values for declared checks. The default is 60 seconds. Without explicit checks, detected project scripts and language checks may still run.
+Keep check `cwd` inside the project. The parser rejects shell composition tokens such as `&&` and `;`; split commands into separate checks. Set realistic `timeout_ms` values for declared checks. The default is 60 seconds. Without explicit checks, detected project scripts and language checks may still run.
 
 ## QA fails or does not run
 
@@ -74,6 +74,8 @@ orchestos setup
 
 A task pinned to one CLI cannot borrow a model from a different Executor CLI. Set its `executor_model` explicitly or align the Executor assignment.
 
+Check resolved assignments with `orchestos config show -p ./my-project`. A project config replaces the global fallback rather than merging with it; invalid role assignments are ignored with a warning.
+
 Agent support depends on registered capabilities. A CLI can be usable for a terminal session without providing the same task or chat features as another adapter.
 
 ## API credentials fail
@@ -109,3 +111,17 @@ First-task creation and QA for empty projects still have open live-verification 
 ## An old command is unknown
 
 Code indexing, constitution commands, automatic sub-task expansion, and CLI skill fetching were retired. Check the [current command reference](/reference/cli) rather than reintroducing their old configuration.
+
+## Dashboard returns 401 or 403
+
+`401` with `dashboard token required` means the API token is missing or wrong. Reload the dashboard to receive the current token in its HTML. API clients must send `x-orchestos-token`; if you set `ORCHESTOS_DASHBOARD_TOKEN`, use that value.
+
+An invalid Host or Origin returns `403`. See [Local authentication](/guides/dashboard#local-authentication) for allowed values.
+
+## No pending task is executable
+
+Check `depends_on` and task status. Dependencies must reach `done`. Parsing rejects duplicate IDs but does not reject cycles. `task run --all` stops on failure or blockage and caps execution at 20 iterations.
+
+## Spec approval fails
+
+Approve a pending design with `spec approve-design`, resolve clarification, and provide real criteria under `## Criterios de aceptación` before `spec approve`. `spec lint` reports advisory formatting findings separately.

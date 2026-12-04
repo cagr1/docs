@@ -41,7 +41,7 @@ After the executor returns, the harness expands effective outputs, checks protec
 | Reusable lessons | Instincts |
 | Approved specification | `requireSpec: true` |
 
-Preview a task without executing it:
+`--explain` prints task metadata, model, executor, declared inputs, checks, and criteria. It does not render the full middleware context. Preview a task without executing it:
 
 ```bash
 orchestos task run ./my-project --explain add-button
