@@ -1,0 +1,48 @@
+---
+title: "How the parts fit together"
+sidebarTitle: "Architecture"
+description: "Trace conversations and task runs through the dashboard, agents, checks, and local state."
+---
+
+OrchestOS has two main entry points. The local dashboard presents conversations, project tools, and run evidence. The CLI exposes configuration, project inspection, and task execution from the terminal. Both can work with the same project and task state.
+
+## From a conversation to a run
+
+```text
+Dashboard conversation ──► chat agent ──► answer or tool activity
+                                  │
+                            task request
+                                  ▼
+CLI task command ──────────► task declaration
+                                  ▼
+                 route agent · prepare worktree · load context
+                                  ▼
+                               executor
+                                  ▼
+                     validate paths · run checks · review
+                                  ▼
+                     integrate result or retain attempt
+                                  ▼
+                       run evidence and task state
+```
+
+A chat turn has its own messages and activity. A task is a structured request. A run is an attempt to complete that task. One task can have multiple runs.
+
+## Responsibilities by layer
+
+| Part | What it owns | Where to look |
+|---|---|---|
+| Dashboard | Chat and Dev, files, diffs, terminals, previews, and project views | [Dashboard](/guides/dashboard) |
+| CLI | Scriptable entry points for setup, task execution, and evidence | [CLI reference](/reference/cli) |
+| Project and task data | Repository root, task ID, declared outputs, dependencies, and status | [Tasks](/concepts/tasks) · [YAML reference](/reference/tasks-yaml) |
+| Routing and adapters | Role selection and calls to the selected CLI or API agent | [Model routing](/reference/models) |
+| Task harness | Worktree setup, execution, checks, review, integration, and recovery | [Task workflow](/guides/task-workflow) |
+| Context assembly | Explicit input files, project instructions, skill guidance, and eligible lessons | [Middleware](/concepts/middleware) |
+| Boundaries | Path contracts and the effective sandbox and approval policy | [Contracts](/concepts/contracts) · [Sandbox](/concepts/sandbox) |
+| Local evidence | Runs, usage, and project knowledge available after execution | [Operations](/guides/operations) · [Project knowledge](/guides/project-knowledge) |
+
+## Follow a result across layers
+
+Start at the request. If it became a task, read the task ID and inspect its latest attempt. Follow that attempt to the command output or reviewer finding, then compare it with the diff. If there were several attempts, check that the evidence describes the version of the files you are accepting.
+
+For changes made directly in a conversation, start with its activity and the project diff. Check which commands the conversation actually ran. See [Verify a change](/guides/verify-a-change) for an example with a declared task and reproducible evidence.

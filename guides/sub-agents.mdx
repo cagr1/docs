@@ -4,12 +4,13 @@ sidebarTitle: "Task team"
 description: "Use model routing and explicit task dependencies after automatic sub-task expansion was retired."
 ---
 
-OrchestOS coordinates a team through four configured roles. The team is not a fleet of automatically spawned sub-agents.
+OrchestOS assigns different responsibilities to agents through model routing.
 
 | Role | Responsibility |
 |---|---|
 | Orchestrator | Understands your request and drafts tasks from the chat |
-| Executor | Implements a task using its selected CLI or API engine |
+| Executor · Mechanical | Implements specified work through the selected CLI or API engine |
+| Executor · Judgment | Handles tasks routed for design or debugging |
 | Reviewer | Evaluates acceptance criteria and applicable QA gates |
 | Auxiliary | Handles diagnosis, memory classification, and other helper calls |
 

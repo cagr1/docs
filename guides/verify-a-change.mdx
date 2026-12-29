@@ -1,0 +1,79 @@
+---
+title: "Verify a change to existing behavior"
+sidebarTitle: "Verify a change"
+description: "Declare a task with a runnable criterion, inspect its attempts, and record what remains unverified."
+---
+
+Use this after [your first project change](/quickstart) when you want a runnable example. Work in a disposable Git repository with a commit. The sample uses Bun and an in-memory import function to isolate one behavior.
+
+## 1. Create a failing baseline
+
+Save this as `importer.ts`:
+
+```ts
+export function importRecord(records: string[], externalId: string): void {
+  records.push(externalId)
+}
+```
+
+Save this as `importer.test.ts`:
+
+```ts
+import { expect, test } from 'bun:test'
+import { importRecord } from './importer'
+
+test('replaying the same external ID stores one record', () => {
+  const records: string[] = []
+  importRecord(records, 'r-1')
+  importRecord(records, 'r-1')
+  importRecord(records, 'r-2')
+  expect(records).toEqual(['r-1', 'r-2'])
+})
+```
+
+Run `bun test ./importer.test.ts`. Confirm the test fails because the array contains two copies of `r-1`. Commit both files as the baseline so the agent starts with the regression check.
+
+## 2. Describe the task
+
+Save the declaration as `.orchestos/tasks.yaml` in the project:
+
+```yaml
+version: 1
+project: importer-demo
+tasks:
+  - id: import-replay
+    description: Keep one record per external ID when an import is replayed.
+    input: [importer.ts, importer.test.ts]
+    output: [importer.ts]
+    checks:
+      - cmd: bun test ./importer.test.ts
+    acceptance_criteria:
+      - "WHEN an external ID is seen twice THEN the importer stores it once"
+      - "WHEN a different external ID arrives THEN the importer stores it"
+```
+
+Add this repository to OrchestOS so runs can appear under its project in **Settings**. Assign the [executor and reviewer](/reference/models) you intend to use. From the project directory, preview the task and then run it:
+
+```bash
+orchestos task run . --explain import-replay
+orchestos task run . --id import-replay
+```
+
+The preview resolves the declaration and agent settings. The run can call your configured agents and execute the declared command.
+
+## 3. Read the result
+
+Open **Runs** under the project. Compare the diff with the failing baseline. Check that the assertions still test both repeated and distinct IDs, then rerun the command yourself if needed. Read the reviewer findings for issues the test did not exercise.
+
+If the check fails again, read its output and follow the task card's available [recovery action](/guides/task-workflow#recover-an-attempt).
+
+## 4. Record the evidence and its limits
+
+| Claim | Evidence to look for |
+|---|---|
+| Replay was broken | The test failed on the starting commit and showed a duplicate ID. |
+| Sequential replay works | The same test passed on the changed code. |
+| Distinct IDs still work | The passing assertion includes both `r-1` and `r-2`. |
+| Concurrent or database-backed imports work | This example leaves both unverified. |
+
+For a real module with persistent storage, use its own integration test and an isolated test database. Tie the result to the commit you ran.

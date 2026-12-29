@@ -4,7 +4,7 @@ sidebarTitle: "tasks.yaml"
 description: "Task definitions, checks, approval modes, and managed recovery fields."
 ---
 
-`tasks.yaml` stores task declarations and their current execution state. The dashboard and CLI use the same file. Place it at the project root with a nonempty `project` name and a `tasks` array.
+`tasks.yaml` stores task declarations and their current execution state. The dashboard and CLI use `.orchestos/tasks.yaml` at the project root. If that file is missing and a legacy root-level `tasks.yaml` exists, OrchestOS copies it to the managed location. Use a nonempty `project` name and a `tasks` array.
 
 ## Top-level fields
 

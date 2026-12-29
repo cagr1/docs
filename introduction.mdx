@@ -12,7 +12,7 @@ You can use an installed coding CLI with its existing login, or configure an API
 
 | What you need | Where OrchestOS helps |
 |---|---|
-| Understand the project before changing it | Ask in **Chat** and bring specific files into the conversation. |
+| Understand the project before changing it | Ask in the project’s **Dev** conversation and bring specific files into the request. |
 | Make a change and keep working in context | Use **Dev** for the conversation, files, diffs, terminal, and browser. |
 | Give implementation and review different responsibilities | Configure [model routing](/reference/models) for the Orchestrator, Executor, Reviewer, and Auxiliary roles. |
 | See why a task was accepted or paused | Inspect [runs and recovery](/guides/task-workflow#inspect-evidence) for file changes, command results, reviewer findings, and the executor's report. |
@@ -20,12 +20,22 @@ You can use an installed coding CLI with its existing login, or configure an API
 
 The distinction is the path from intent to evidence. For example, if you ask for a disabled button to ignore clicks, you can inspect the code change, find out whether the click behavior was actually tested, and see what the reviewer raised. A finished status alone leaves those questions open.
 
+## Compare the workflows
+
+- Orca gives you separate worktrees for parallel coding agents and a diff review workflow with line-level feedback. [Orca documentation](https://orca.dev/docs)
+- The Codex app supports local and remote worktree chats and can carry uncommitted changes into a worktree. [Codex worktrees](https://learn.chatgpt.com/docs/environments/git-worktrees)
+- Claude Code provides subagents with their own context and permissions, plus hooks you can use to run checks during a session. [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) · [Claude Code hooks](https://code.claude.com/docs/en/hooks)
+
+In OrchestOS, a declared task connects your chosen executor, check commands, reviewer findings, and recovery history. You can follow those records for a single change across attempts. [Walk through a verified change](/guides/verify-a-change).
+
 ## Follow one change through the system
 
 1. [Install and connect an agent](/installation).
 2. [Run your first change](/quickstart) in an existing project.
 3. [Use Chat](/guides/chat) to investigate, and [use Dev](/guides/dev) to work with files and inspect changes.
 4. [Read the task evidence](/guides/task-workflow) and decide how to handle any findings.
-5. Open the [dashboard map](/guides/dashboard) when you need to find a project tool or setting.
+5. Explore [project knowledge](/guides/project-knowledge) and [local operations](/guides/operations) for recurring work.
 
 OrchestOS is in active development. Start with a small, reversible change in a local Git repository. The installation guide describes the platform coverage for this walkthrough.
+
+See [Architecture](/concepts/architecture) for how the dashboard, CLI, routing, execution, and evidence fit together.

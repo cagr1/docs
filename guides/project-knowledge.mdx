@@ -1,0 +1,38 @@
+---
+title: "Give agents the right project knowledge"
+sidebarTitle: "Project knowledge"
+description: "Choose what belongs in project context, a spec, a skill, memory, or an instinct."
+---
+
+Open **Settings**, select your project, and use the views below to prepare the next change. This walkthrough uses a service that imports records. A request to import the same record twice should leave one stored entry.
+
+## 1. Find the starting point
+
+Open **Graph** to inspect the project context and repository state. Then open **Files** in Dev and locate the import service, storage layer, and tests. Read the repository's current instructions before relying on generated context.
+
+For a task, list the files that directly explain the work in `input[]`. The harness can also use `CONTEXT.md` or fall back to detected project context. See [how context is assembled](/concepts/middleware).
+
+## 2. Record the behavior you want
+
+Put the intended behavior and its boundaries in a [spec](/guides/specs) when the task needs a written agreement. For the import example, state that replaying the same external ID must keep one stored record. Specify whether two simultaneous imports are in scope.
+
+Use **Plan** to switch between **Kanban**, **PLAN.md**, and **Table**. Use **Tasks** to inspect the task definition and available run controls. Put the assertion in an executable check when possible. See [a worked task example](/guides/verify-a-change).
+
+## 3. Give reusable guidance a home
+
+| Information | Where it belongs | Import example |
+|---|---|---|
+| Stable repository convention | Project instructions | Services use the shared storage layer. |
+| Procedure reused across tasks | [Skill](/guides/skills) | Steps for testing an import against temporary storage. |
+| Result or note from past work | **Memory** | The completed task added replay handling and checked sequential repeats. |
+| Reviewable lesson for future work | [Instinct](/guides/instincts) | When import code retries a write, check the existing uniqueness rule. |
+| Evidence for one attempt | **Runs** | The test command, its output, reviewer findings, and the executor report. |
+
+## 4. Carry a verified lesson forward
+
+1. After the task finishes, open **Memory** for the summary and **Runs** for the evidence behind it. Review conflicting entries in Memory when they appear.
+2. If you learn a rule worth reusing, open **Instincts** and record or review the lesson. Give it a trigger and a concrete action.
+3. Approve a proposal after reviewing its evidence. Project scope, status, verification, and confidence determine automatic eligibility. See [eligibility and scope](/guides/instincts#eligibility-and-scope).
+4. Put a stable convention in the repository instructions when it belongs there. Use a test when you need the rule to be checked every time.
+
+If sequential replay passed and concurrent replay was never exercised, record those as two separate facts.

@@ -18,6 +18,12 @@ Open **Terminal** and run the project's usual development command. If OrchestOS 
 
 Managed terminals expose **Stop** and **Restart** for Dev servers. OrchestOS can reuse a running identical command and limits managed Dev processes to three per project. If you look at a page an agent is operating, the available live view depends on the engine.
 
+## Follow conversations that share a project
+
+A project can have multiple conversations. When two active turns both make detected edits to project files in the same project, OrchestOS can show **Also editing this project:** with the other conversation’s title. The notice leaves both turns running. Terminal commands can change files outside this detection, and the notice may reach a conversation on its next recorded step. Inspect **Diff** before continuing work that overlaps.
+
+A Dev conversation can help investigate an issue and may perform actions directly, depending on the agent and its permissions. When the conversation launches a task, the attempt has its own worktree and run evidence under the [task workflow](/guides/task-workflow).
+
 ## Start a task with edits already in progress
 
 A task can start from a snapshot of the working tree you see in Dev, including eligible uncommitted changes. In that flow, OrchestOS applies the difference between the snapshot and the task result back to the project without making a commit on your branch. If applying the result conflicts with newer work, inspect the reported conflict and the retained worktree. A snapshot-based result has no task-card **Undo** based on a merge commit.

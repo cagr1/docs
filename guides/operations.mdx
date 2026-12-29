@@ -1,0 +1,38 @@
+---
+title: "Operate your local workspace"
+sidebarTitle: "Local operations"
+description: "Find model usage, retain evidence, diagnose failures, and manage local storage."
+---
+
+## Check usage and billing
+
+Open **Settings → Usage** for recorded run and token totals. A dash or **unpriced** indicates missing pricing information. When only part of a total has pricing, the amount can appear as a lower bound. Check your subscription or provider account for actual billing and quota.
+
+For CLI roles, OrchestOS uses the selected CLI's authentication and available reporting. API roles use provider credentials and billing. See [model routing](/reference/models).
+
+## Find the evidence for a failure
+
+1. In **Runs**, open the attempt that matches the task and record its run ID.
+2. If a command failed, read its output first. If the agent did not start, verify the selected CLI or provider and model. If review raised a finding, compare it with the acceptance criterion and the diff.
+3. If the card offers a recovery action, read [what each action does](/guides/task-workflow#recover-an-attempt) before deciding.
+
+From the project directory, use the CLI to inspect the task and a specific run:
+
+```bash
+orchestos task status .
+orchestos runs --detail <run-id>
+```
+
+`orchestos runs --export` writes run records to `runs-export.json` in the current directory. Review the export for local paths and project material before sharing it. The export covers run records. Git history, retained worktrees, and configuration live separately.
+
+## Inspect local data before cleanup
+
+OrchestOS stores local state in `~/.orchestos/` by default. Your files and Git history remain in your project. Retained task worktrees can contain changes that have yet to be integrated.
+
+In **Settings → Storage**, review measured categories and session age before selecting a cleanup action. Check the confirmation and preserve any sessions or work you still need. **Auto-clean** controls scheduled session cleanup. For cleanup details, use the descriptions shown for each storage item.
+
+## Diagnose installation or model configuration
+
+Run `bun run src/cli.ts setup` from the OrchestOS checkout to inspect prerequisites. With the CLI alias set, run `orchestos config show .` from your project to inspect resolved configuration. Confirm that the dashboard uses the same project folder.
+
+Follow [Troubleshooting](/reference/troubleshooting) for port, permissions, task, and model errors.
