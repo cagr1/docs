@@ -8,7 +8,7 @@ Use `orchestos.config.yaml` for role assignments and harness settings. Use **Set
 
 ## Roles
 
-Assign the four roles in **Model routing**. Each assignment contains `agent`, `model`, and optional `effort` and `provider`. Use the exact model ID your agent offers; there is no universal model default.
+Assign the agents you need in **Model routing**. Each assignment contains `agent`, `model`, and optional `effort` and `provider`. Use the exact model ID your agent offers; there is no universal model default.
 
 See [Model routing](/reference/models) for task overrides and routing rules.
 
@@ -40,7 +40,7 @@ Skills provide task-specific guidance. Instincts provide reusable project lesson
 
 ## Credentials
 
-Configure API keys in **API & Models** or in `~/.orchestos/.env`. Use `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` for the corresponding provider. CLI roles may use their own account login.
+Configure API keys in **API keys** or in `~/.orchestos/.env`. Use `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` for the corresponding provider. CLI roles may use their own account login.
 
 Custom CLI executable definitions are trusted only from global configuration. A project's `clis` block is ignored. See the [config reference](/reference/config).
 

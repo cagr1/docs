@@ -11,15 +11,17 @@ orchestos dashboard
 orchestos dashboard --port 3000
 ```
 
-The default address is `http://localhost:4242`. The server binds to loopback. Add your local git repository from the sidebar; project-scoped tasks and evidence belong to that project.
+The default address is `http://localhost:4242`. The server binds to loopback. In **Dev**, choose **Add or Upload Project → Open folder** to add your local Git repository. Project tasks and evidence belong to that project.
 
 ## Chat and Dev
 
-**Chat** is a read-only conversation. **Dev** lets the orchestrator draft and run tasks. Both show conversation state, tool activity, and results. The workspace also provides files, diffs, terminals, previews, and session tabs. Type `@` in the composer to find a project file, or use **Go to file** to open one by name. You can attach up to five files per message. The context ring shows usage when the provider supplies it; hover or focus it for token details. CLI quota indicators depend on a supported quota source.
+| Area | Use it to |
+|---|---|
+| [Chat](/guides/chat) | Ask questions, manage sessions, and bring files into the conversation. |
+| [Dev](/guides/dev) | Request edits and inspect files, diffs, terminals, and browser previews. |
+| Project settings | Find tasks, runs, architecture context, configuration, and project knowledge. |
 
-Use **Stop** or its configured shortcut to stop a running turn. In **Settings → Chat**, choose **Queue message** or **Stop and send** for messages sent while the agent works. You can remove queued messages before they are sent.
-
-Task-launch confirmation depends on project `permissionMode`. In `manual`, every task waits for **Approve & Run**. In `yolo`, tasks with existing output files still wait for approval; tasks declaring only new files can launch automatically. Dirty working trees can require **Commit & Run**, with a file selection before committing.
+Task-launch confirmation depends on project `permissionMode`. In `manual`, tasks wait for explicit approval. In `yolo`, eligible tasks can launch automatically. Look at the task card for the available action.
 
 ## Approval modes
 
@@ -39,34 +41,22 @@ Cards show the current attempt and its evidence. Failed cards show the classifie
 
 Read [Task workflow](/guides/task-workflow#recover-an-attempt) before applying a result that failed verification. Task cards also expose diffs and undo for runs that have revertible commit evidence. Undo can report residual files or conflicts rather than claim a clean reversal.
 
-## Edit a message
-
-In **Chat**, edit a previous user message and confirm **Edit message?**. The dialog warns **Discards later messages.** The app returns that message to the composer and resets the conversation's native CLI continuation state.
-
-This rewinds conversation history only. It does not revert task changes in your project. File-aware rewind remains open work.
-
-## Files and diffs
-
-Open **Files** in the workspace inspector to browse the project and open editor tabs. Markdown files offer **Preview** and **Source**. Saving checks for external changes; resolve a conflict instead of overwriting a newer file blindly. Editor auto-save behavior is configurable.
-
-Use the changes view and diff tabs to inspect repository edits. File editing acts on the project, so those changes can affect the clean-tree requirement for a later task.
-
-## Dev servers
-
-Long-running commands can open in managed Dev terminals. The manager keeps the process output and detects local server URLs for preview. It supports at most three running Dev processes per project and avoids starting an identical command twice.
-
-Terminal controls expose **Stop** and **Restart**. A stopped server can be restarted; a running duplicate is reused. Preview shows a local page, but it is not yet guaranteed to show the exact browser page controlled by an agent.
-
 ## Project settings
 
 Project **General** settings control the display name, icon, base branch, and setup script. If no base branch is set, worktree setup uses the current branch.
 
-Under the project name, **General**, **Tasks**, **Runs**, **Graph**, **Memory**, **Specs**, **Skills**, **Instincts**, and **Plan** expose configuration and evidence. **Graph** currently displays project architecture context and repository state; import-based code indexing has been retired.
+Select the project in **Settings** to open its workspace.
 
-- **Runs** separates deterministic results, QA, and the executor's reply.
-- **Memory** records finished-task summaries.
-- **Skills** shows available definitions and project activation for library skills.
-- **Instincts** lets you review reusable lessons and confidence.
+| Page | What you find there |
+|---|---|
+| **Tasks** | Task definitions, statuses, and execution controls |
+| **Runs** | Attempts, command results, reviewer findings, and executor reports |
+| **Graph** | Architecture context and repository state |
+| **Memory** | Completed-task summaries and project notes |
+| [**Specs**](/guides/specs) | Written scope and acceptance criteria |
+| [**Skills**](/guides/skills) | Reusable instructions and project activation |
+| [**Instincts**](/guides/instincts) | Reusable lessons and their confidence |
+| **Plan** | Project planning and work organization |
 
 Global **App** settings include **General**, **Appearance**, **Keybindings**, **Terminal**, **Editor**, **Chat**, and **Notifications**. **Agents** includes **Providers**, **Model routing**, **Executor**, and **API keys**. **Danger zone** sits under **Protect**.
 

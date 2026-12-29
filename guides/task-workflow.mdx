@@ -40,7 +40,7 @@ orchestos task run ./my-project --id add-button
 
 `--explain` shows metadata, resolved model and executor, inputs, checks, and criteria without execution or a model call. It does not render the full enriched prompt. `--clarify add-button` offers a keyword-based ambiguity check and a chance to append clarification; it is not a semantic planning conversation.
 
-The harness prepares context and a worktree, runs the executor, validates effective paths, runs checks, and requests QA when required. Successful work is committed and merged. Failed work is retained for recovery.
+The harness prepares context and a worktree, runs the executor, validates effective paths, runs checks, and requests QA when required. It then integrates the result or retains the work for recovery. How changes are integrated depends on the [starting tree](/guides/dev#start-a-task-with-edits-already-in-progress).
 
 ## Write observable criteria
 
@@ -65,6 +65,19 @@ Checks execute in the effective project directory, usually the worktree. `expect
 
 A failing check skips the reviewer for that attempt and records the command's measured failure. In worktree mode, recovery keeps the files.
 
+## Understand what can stop a task
+
+Command failures still block completion. Reviewer findings have different consequences:
+
+| Outcome | What happens |
+|---|---|
+| Objective reviewer finding | The executor can receive one focused correction round. A remaining ordinary finding can be recorded on a completed task. |
+| Visual or design finding | It stays visible for human review. |
+| Serious unresolved finding | The task can pause with the work preserved. Findings involving access, sensitive data, payments, or data loss can fall into this category. |
+| Review unavailable | Check what ran and what evidence is missing before relying on the result. |
+
+A finished task can still have an unresolved reviewer finding. Inspect the recorded evidence against your acceptance criteria.
+
 ## Recover an attempt
 
 | Action | Result |
@@ -76,7 +89,7 @@ A failing check skips the reviewer for that attempt and records the command's me
 
 After three unsuccessful attempts, the normal outcome is `paused`. A reviewer infrastructure error also pauses without treating the judge's failure as a defect in your work.
 
-Before **Apply**, inspect the retained diff and failure evidence. The task becomes `done` with a user-override reason; this action does not turn a failed QA verdict into a pass. Protected paths remain rejected.
+Before **Apply**, inspect the retained diff and failure evidence. OrchestOS records a user override and retains the QA verdict. Protected paths remain rejected.
 
 If the base branch moved or merging conflicts, keep the worktree and follow the reported recovery reason. Do not assume **Resume** will reconstruct a worktree that you deleted manually.
 
@@ -90,7 +103,14 @@ orchestos task diagnose add-button
 
 Run `task diagnose` from your project directory. It uses the Auxiliary role to analyze recent failures and suggest a fix; it does not implement that fix.
 
-In the dashboard, **Runs** separates check evidence, the reviewer's assessment, and the executor's reply. **Memory** stores completed-task summaries.
+In **Settings**, select your project and open **Runs**. Choose the attempt corresponding to the changes you are reviewing.
+
+1. Inspect the diff and match each change to the request.
+2. Read the check command, result, and output. Record any behavior you still need to exercise.
+3. Read reviewer findings against the relevant criteria. Compare them with the checks and the diff.
+4. Use the executor’s reply to locate context. Treat any claim that lacks matching evidence as unverified.
+
+**Memory** stores completed-task summaries.
 
 ## Run a dependency list
 

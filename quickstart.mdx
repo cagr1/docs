@@ -1,72 +1,35 @@
 ---
-title: "Run your first task"
+title: "Make your first project change"
 sidebarTitle: "Quickstart"
-description: "Install OrchestOS, assign roles, and follow a task from request to evidence."
+description: "Open an existing repository, ask for a small change, and inspect its evidence."
 ---
 
-## Install and start
+Complete [Installation](/installation) and keep the dashboard open. Use a local Git repository with an existing commit and a README that already documents a working setup or run command.
 
-You need Bun ≥ 1.1, git, and authenticated coding CLIs for the roles you assign.
+## 1. Register the repository
 
-```bash
-git clone https://github.com/cagr1/orchestos
-cd orchestos
-bun install
-bun run build:app
-```
+In **Dev**, use **Add or Upload Project → Open folder** in the sidebar and choose your repository folder. If you have a Git URL, choose **Clone from URL** and set the clone location. Select the project before sending a message so the agent has the right repository context. In **Settings → Model routing**, check that the agent and model you intend to use are assigned to the roles for this workflow. See [Model routing](/reference/models).
 
-Add an alias to your shell profile, using your actual checkout path:
+## 2. Ask what the project already does
 
-```bash
-alias orchestos="bun /path/to/orchestos/src/cli.ts"
-```
+In the project’s **Dev** conversation, begin with a read-only request. Send:
 
-Then check the installation and open the local dashboard:
+> Read the README and the project's script definitions. Tell me which command already starts this project and which files support your answer. Leave the files as they are.
 
-```bash
-orchestos setup
-orchestos dashboard
-```
+Compare the answer with the files it names. If the command is unclear, resolve that here before asking for edits. See [Chat](/guides/chat) for file references and conversation controls.
 
-Open `http://localhost:4242` and add your git repository from the sidebar. See [Installation](/installation) for Bun setup and optional API credentials.
+## 3. Request one observable change
 
-## Assign roles
+In the same Dev conversation, send:
 
-Open **Settings → Model routing** and select an agent, model, and effort for each role.
+> Add a short “Local development” section to README.md using the existing start command. Keep the command exactly as it is and leave application code unchanged. Show me the diff and tell me what you checked.
 
-| Role | Responsibility |
-|---|---|
-| Orchestrator | Chat and task drafting |
-| Executor | Implementation |
-| Reviewer | QA evaluation |
-| Auxiliary | Diagnosis and helper calls |
+If OrchestOS creates a task and offers **Approve & Run**, review the requested scope and launch it. Follow the conversation and any task card through completion. Use [Dev](/guides/dev) to inspect files as the work progresses.
 
-Use models offered by your selected CLI or provider. A missing role assignment produces an error instead of silently choosing a model.
+## 4. Verify the result
 
-## Request a change
+1. Open the diff. Confirm that it contains the README change you requested.
+2. Compare the documented command with its source. If you run it, record what happened. Reading a command verifies its spelling, while executing it verifies that it runs in your environment.
+3. If the request ran as a task, open the project's **Runs** in **Settings**. Inspect the command results, reviewer findings, and executor report. If the task paused, use the explanation to decide whether to [resume or inspect retained work](/guides/task-workflow#recover-an-attempt).
 
-Switch to **Dev** and describe a small, observable change. The orchestrator creates a task card. Depending on project permissions, the task may run directly or wait for **Approve & Run**. If uncommitted files block worktree setup, **Commit & Run** lets you select files to commit first.
-
-Select an approval mode in the composer if you need control over individual edits and commands. See [Dashboard](/guides/dashboard#approval-modes).
-
-## Inspect the result
-
-Follow the task card and open **Settings → (your project) → Runs** for checks, QA, and file evidence. Inspect the diff before relying on the change. `skipped` means the LLM reviewer did not run.
-
-If the task pauses, use **Resume** to continue from retained work. **Apply**, when available, merges preserved work despite QA. See [Task workflow](/guides/task-workflow#recover-an-attempt).
-
-## CLI path
-
-The CLI supports the same task store:
-
-```bash
-orchestos init ./my-project
-orchestos task init ./my-project
-# Edit the two starter tasks: id, description, output, checks, acceptance_criteria
-orchestos task run ./my-project --explain add-button
-orchestos task run ./my-project --id add-button
-orchestos task status ./my-project
-orchestos runs --detail <run-id>
-```
-
-`init` refuses to replace an existing `AGENTS.md` without `--force`; review that file before choosing to overwrite it. The command detects and saves project context. It does not build a code graph. Use [explicit input files](/reference/tasks-yaml) when the executor needs specific context.
+You are done when you can point to the changed lines and say exactly what you verified. Use the [task workflow](/guides/task-workflow) to add explicit checks and acceptance criteria to a larger request.

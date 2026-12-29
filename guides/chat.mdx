@@ -1,0 +1,24 @@
+---
+title: "Use Chat"
+sidebarTitle: "Chat"
+description: "Start a conversation, reference files, and control a running turn."
+---
+
+## Start a conversation
+
+1. Open **Chat** and choose **New chat**. To start in a specific repository, choose that project in **Dev** and use its conversation.
+2. Choose an available agent and model for the session. Model options depend on the connected CLI or provider.
+3. Ask a question with a visible answer. For example, “Where is the start command defined? Show me the file and script name.”
+4. Follow the response and any tool activity. Open the referenced files in [Dev](/guides/dev) before asking for implementation.
+
+Use **Chat** for general questions and explanations. In a **Dev** conversation, ask project-specific questions before requesting changes.
+
+## Give the agent the right context
+
+Type `@` in the composer to find a project file. Attach the relevant files and point to the behavior you want the agent to inspect. You can attach up to five files per message. If the context ring is available, hover over it or focus it to inspect reported usage.
+
+When a turn is running, use **Stop** to interrupt it. In **Settings → Chat**, choose **Queue message** to send your next message after the current turn, or **Stop and send** to interrupt with the new message. You can remove a queued message before it sends.
+
+## Revisit an earlier message
+
+In **Chat**, edit a previous user message and confirm **Edit message?**. **Discards later messages.** describes the conversation change. The original message goes back to the composer and the native CLI continuation resets. Review the project diff separately if any work from that conversation reached the repository.

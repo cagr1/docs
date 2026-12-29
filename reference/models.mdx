@@ -1,17 +1,18 @@
 ---
-title: "OrchestOS Model Routing — The Four Roles"
+title: "Choose models for each role"
 sidebarTitle: "Model Routing"
 description: "How OrchestOS decides which agent and model handle each call: the orchestrator, executor, reviewer, and auxiliary roles, per-task overrides, task rules, and legacy config migration."
 ---
 
-OrchestOS routes every model call through one of four roles. Each role is an assignment of `{ agent, model, effort }` that you choose. OrchestOS never picks a model for you: a role uses exactly what is configured, and an unassigned role stops with an error asking you to assign it.
+Use **Model routing** to assign the agents and models OrchestOS calls for different parts of a workflow. Each role has an agent, a model, and an optional reasoning effort.
 
-## The four roles
+## Role assignments
 
 | Role | Used for |
 |------|----------|
 | `orchestrator` | The chat, and drafting tasks from your requests |
-| `executor` | Implementing a task, including additional files needed for its outcome |
+| `executor` | **Executor · Mechanical** handles specified implementation work |
+| `executor_judgment` | **Executor · Judgment** handles tasks classified for design or debugging. It falls back to `executor` when unassigned. |
 | `reviewer` | The QA verdict on each acceptance criterion |
 | `auxiliary` | Read-only helper calls: failure diagnosis, the memory judge, and the skill helpers in Settings |
 
@@ -58,7 +59,7 @@ For each task run, OrchestOS resolves the executor in this order:
 
 1. **The task's own engine and model** — if the task sets `engine` (`external` for Claude, `codex`, or `opencode`) and `executor_model`, that wins. If it sets `engine` without `executor_model`, it reuses the Executor role's model only when the Executor uses that same CLI; otherwise the run fails with an error naming the mismatch.
 2. **The task's own API model** — if the task sets `executor_model` without a CLI engine, it runs as an `api` call through the task's `executor` provider.
-3. **The Executor role** — otherwise, the task uses `roles.executor`.
+3. **The routed executor** applies otherwise. Judgment tasks can use `roles.executor_judgment`, with `roles.executor` as the fallback. Other tasks use `roles.executor`.
 
 The reviewer comes from `roles.reviewer`. It runs when acceptance criteria, applicable review gates, or the non-coder profile require review; otherwise QA is `skipped`. Assigning another model does not by itself prove the review is independent or correct. When executor and reviewer use the same agent and model, the harness logs a correlated-errors warning.
 

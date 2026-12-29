@@ -1,0 +1,25 @@
+---
+title: "Work on a project in Dev"
+sidebarTitle: "Dev"
+description: "Request changes, inspect the repository, and preview a running app alongside the conversation."
+---
+
+## Work from the project
+
+1. Select your repository and switch to **Dev**. Open the conversation or tab you want to work in.
+2. Open **Files** and find the file relevant to your request. Markdown files offer **Preview** and **Source**. If saving reports an external edit, inspect the newer contents before resolving the conflict.
+3. Ask for an outcome in the conversation. Include what should stay in scope and how to tell whether the change worked.
+4. Follow progress in the conversation. If the request creates a task, use its card and [inspect the run](/guides/task-workflow#inspect-evidence).
+5. Open **Diff** to check the actual edits. Use **History** when you need to look at committed changes.
+
+## Run and preview the app
+
+Open **Terminal** and run the project's usual development command. If OrchestOS starts a managed Dev server, it can detect the local URL from process output. Open **Browser** and enter that URL. For example, use the URL printed by Vite for a Vite project. Verify the exact behavior you requested while the preview is running.
+
+Managed terminals expose **Stop** and **Restart** for Dev servers. OrchestOS can reuse a running identical command and limits managed Dev processes to three per project. If you look at a page an agent is operating, the available live view depends on the engine.
+
+## Start a task with edits already in progress
+
+A task can start from a snapshot of the working tree you see in Dev, including eligible uncommitted changes. In that flow, OrchestOS applies the difference between the snapshot and the task result back to the project without making a commit on your branch. If applying the result conflicts with newer work, inspect the reported conflict and the retained worktree. A snapshot-based result has no task-card **Undo** based on a merge commit.
+
+See [approval modes](/guides/dashboard#approval-modes) for action requests and [task recovery](/guides/task-workflow#recover-an-attempt) for paused runs.

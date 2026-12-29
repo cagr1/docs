@@ -1,39 +1,31 @@
 ---
 title: "Introduction to OrchestOS"
 sidebarTitle: "Introduction"
-description: "How agents, verification, and human review fit together."
+description: "Understand how a request becomes a project change you can inspect and verify."
 ---
 
-OrchestOS turns your software requests into work you can inspect. You describe the outcome, an orchestrator drafts tasks, an executor implements them, and a reviewer evaluates the result. An auxiliary role handles helper calls such as diagnosis.
+OrchestOS is a local development environment for working with coding agents. You describe an outcome for your project, let the agent work, and inspect what changed and how it was checked.
 
-## Work freely, verify the result
+## What OrchestOS adds to your agents
 
-You supervise the team rather than approve every keystroke. The task's `output[]` declares intended files. The harness expands that list with additional changes the executor needs, excluding undeclared build artifacts. It checks protected paths and gives QA the effective outputs and any declared files left untouched.
+You can use an installed coding CLI with its existing login, or configure an API provider. OrchestOS connects those agents to your projects and gives you a place to follow conversations, changes, and verification.
 
-This direction replaces the old promise that an executor could write only an exact file list. See [Contracts](/concepts/contracts) for the current boundaries.
+| What you need | Where OrchestOS helps |
+|---|---|
+| Understand the project before changing it | Ask in **Chat** and bring specific files into the conversation. |
+| Make a change and keep working in context | Use **Dev** for the conversation, files, diffs, terminal, and browser. |
+| Give implementation and review different responsibilities | Configure [model routing](/reference/models) for the Orchestrator, Executor, Reviewer, and Auxiliary roles. |
+| See why a task was accepted or paused | Inspect [runs and recovery](/guides/task-workflow#inspect-evidence) for file changes, command results, reviewer findings, and the executor's report. |
+| Reuse what worked | Keep instructions in [skills](/guides/skills), and review reusable project lessons in [Instincts](/guides/instincts). |
 
-## Choose how you supervise
+The distinction is the path from intent to evidence. For example, if you ask for a disabled button to ignore clicks, you can inspect the code change, find out whether the click behavior was actually tested, and see what the reviewer raised. A finished status alone leaves those questions open.
 
-Use **Chat** for a read-only project conversation. Use **Dev** to request changes and follow tasks in the thread. Task creation permission and per-action approval are separate settings. You can choose whether task launches need confirmation and whether edits or commands need approval. See [Dashboard](/guides/dashboard).
+## Follow one change through the system
 
-## Verify before accepting
+1. [Install and connect an agent](/installation).
+2. [Run your first change](/quickstart) in an existing project.
+3. [Use Chat](/guides/chat) to investigate, and [use Dev](/guides/dev) to work with files and inspect changes.
+4. [Read the task evidence](/guides/task-workflow) and decide how to handle any findings.
+5. Open the [dashboard map](/guides/dashboard) when you need to find a project tool or setting.
 
-The harness runs deterministic checks before calling the reviewer. Tasks can declare commands and observable acceptance criteria. When no commands are declared, applicable defaults can run, including detected project build and test scripts.
-
-QA runs when criteria, applicable review gates, or the non-coder profile require it. Otherwise the verdict is `skipped`. A `done` status alone does not mean a reviewer approved the work.
-
-## Recover work
-
-A failed check or QA rejection preserves work in its task worktree. The next attempt can reuse that work and, when available, the CLI session. Exhausted attempts become `paused`. You can choose **Resume**, inspect evidence, or use **Apply** when a preserved worktree is available. Applying is your override of QA, not a new QA pass.
-
-## Evidence and memory
-
-Runs store execution details in SQLite, including check results, QA verdicts, file changes, model usage, and the executor's reply. Finished tasks also leave entries in **Memory**. Project lessons, called instincts, can enter later prompts and change confidence with QA outcomes.
-
-```text
-request → task → context and skills → executor → path checks → checks → QA
-                                                                  ↓
-                                                   merge or preserve and resume
-```
-
-Start with the [Quickstart](/quickstart). For detailed limitations and recovery, read [Troubleshooting](/reference/troubleshooting).
+OrchestOS is in active development. Start with a small, reversible change in a local Git repository. The installation guide describes the platform coverage for this walkthrough.

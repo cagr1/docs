@@ -46,7 +46,7 @@ The reviewer evaluates acceptance criteria and applicable review gates. It retur
 
 ## Retry and resume
 
-A failed check or QA rejection carries its reason into recovery. Worktree attempts can retain files and a CLI session for the next run. Reaching the normal retry limit of three pauses the task instead of discarding its work.
+A failed check or blocking reviewer finding carries its reason into recovery. Ordinary findings can remain on a completed task. See [what can stop a task](/guides/task-workflow#understand-what-can-stop-a-task). Worktree attempts can retain files and a CLI session for the next run. Reaching the normal retry limit of three pauses the task instead of discarding its work.
 
 A single task launch from the dashboard can stop after an unsuccessful attempt; a dependency runner controls its own retry loop. Use the card's next action instead of assuming every launch will retry automatically.
 

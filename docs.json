@@ -11,7 +11,7 @@
     "light": "https://media.brand.dev/a2294f4d-8e7a-4247-93f8-84fa73ae2443.svg",
     "dark": "https://media.brand.dev/a2294f4d-8e7a-4247-93f8-84fa73ae2443.svg"
   },
-  "favicon": "https://media.brand.dev/2af7f54d-3046-44e2-9fba-96edfef8dd54.png",
+  "favicon": "/images/favicon.png",
   "navbar": {
     "primary": {
       "type": "github",
@@ -27,9 +27,27 @@
             "group": "Get Started",
             "pages": [
               "introduction",
-              "quickstart",
               "installation",
+              "quickstart",
               "configuration"
+            ]
+          },
+          {
+            "group": "Use OrchestOS",
+            "pages": [
+              "guides/dashboard",
+              "guides/chat",
+              "guides/dev",
+              "guides/task-workflow"
+            ]
+          },
+          {
+            "group": "Project knowledge and collaboration",
+            "pages": [
+              "guides/specs",
+              "guides/skills",
+              "guides/instincts",
+              "guides/sub-agents"
             ]
           },
           {
@@ -39,17 +57,6 @@
               "concepts/contracts",
               "concepts/middleware",
               "concepts/sandbox"
-            ]
-          },
-          {
-            "group": "Guides",
-            "pages": [
-              "guides/task-workflow",
-              "guides/specs",
-              "guides/skills",
-              "guides/instincts",
-              "guides/sub-agents",
-              "guides/dashboard"
             ]
           },
           {

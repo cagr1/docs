@@ -14,7 +14,7 @@ orchestos task run ./my-project --id add-button --sandbox worktree
 
 `--sandbox auto` is the default. `--sandbox cwd` writes directly in the project. A non-git directory falls back to `cwd` with a warning, so isolation is not guaranteed for every invocation.
 
-Worktree setup requires a clean working tree, apart from runtime files and configured derived files. In the dashboard, **Commit & Run** lets you select dirty files to commit before launching. Check that selection before accepting it.
+Project tasks can use a snapshot of eligible changes in the working tree as their starting point. See [Dev](/guides/dev#start-a-task-with-edits-already-in-progress) for how snapshot results are applied.
 
 Worktrees live under `.orchestos/worktrees/` on task branches. Setup can link the project's `node_modules` and run a configured setup script so verification has dependencies available. Configure the base branch and setup script in project **General** settings; without a configured base branch, setup uses the current branch.
 

@@ -44,7 +44,7 @@ Inspect the reported path. Protected roots such as `.git/`, `.orchestos/`, and `
 
 ## Working tree is dirty
 
-Worktree setup needs a clean project tree. Inspect the dirty file list. **Commit & Run** offers an explicit file selection before committing and relaunching. Commit only changes you intend to include.
+Read the reported snapshot or worktree error and inspect the changed files. A project task can [start from uncommitted edits](/guides/dev#start-a-task-with-edits-already-in-progress). If your card offers **Commit & Run**, review its file selection before confirming a commit.
 
 For genuinely generated tracked files, `sandbox.derivedFiles` can identify exact paths the sandbox may restore. Never put user-authored files in that list.
 
@@ -80,7 +80,7 @@ Agent support depends on registered capabilities. A CLI can be usable for a term
 
 ## API credentials fail
 
-Check the role's provider and the matching credential in **API & Models** or `~/.orchestos/.env`. CLI account authentication and API credentials are separate. Embeddings no longer require a key because code indexing has been retired.
+Check the role's provider and the matching credential in **API keys** or `~/.orchestos/.env`. CLI account authentication and API credentials are separate. Embeddings no longer require a key because code indexing has been retired.
 
 Do not paste credentials into chat or a task description. See [Credentials and boundaries](/concepts/sandbox#credentials-and-boundaries).
 

@@ -4,9 +4,9 @@ sidebarTitle: "Installation"
 description: "Install Bun, build the dashboard, and connect your coding agents."
 ---
 
-## Prerequisites
+## 1. Check prerequisites
 
-- Bun ≥ 1.1 for the runtime and package manager.
+- Bun for the runtime and package manager.
 - git for repository and worktree operations.
 - Authenticated coding CLIs for CLI roles, or provider credentials for API roles.
 
@@ -21,9 +21,11 @@ Install Bun if needed:
 curl -fsSL https://bun.sh/install | bash
 ```
 
-## Automated installation
+## 2. Install OrchestOS
 
-Clone the repository and run the installer for your platform:
+Use the macOS steps for the first-project walkthrough. The repository also includes installers for Linux and Windows. Windows process compatibility and smoke-test coverage are still in progress.
+
+Clone the repository and run the installer for your platform.
 
 <CodeGroup>
 ```bash macOS / Linux
@@ -39,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 </CodeGroup>
 
-The installers install dependencies, build the dashboard, and prepare the global environment file. Windows support still has open smoke-test and process compatibility work; do not treat the installer as evidence that every workflow has been verified there.
+The installers install dependencies, build the dashboard, and prepare the global environment file. The shell installer starts the dashboard. Keep that terminal open while you work.
 
 ## Manual installation
 
@@ -60,9 +62,9 @@ Node.js does not replace Bun as the runtime. Applicable JavaScript syntax checks
 
 Reload the profile or open a new terminal. The React dashboard bundle is generated under `src/dashboard/app/dist/`. Starting the dashboard rebuilds it if missing.
 
-## API keys (optional)
+## 3. Connect an agent
 
-CLI roles can use an existing login without an OrchestOS API key. For API roles, store provider credentials in `~/.orchestos/.env` or configure them through **Settings → API & Models**.
+Open your coding CLI directly and confirm that you can start a session. CLI roles can use that existing login. In OrchestOS, open **Settings → Model routing** to choose the agent and model for each role. For API roles, add provider credentials in `~/.orchestos/.env` or under **Settings → Agents → API keys**.
 
 ```dotenv
 OPENROUTER_API_KEY=<your-openrouter-key>
@@ -70,17 +72,20 @@ ANTHROPIC_API_KEY=<your-anthropic-key>
 OPENAI_API_KEY=<your-openai-key>
 ```
 
-These keys serve the corresponding API providers. Embedding-based code indexing has been retired; it is not a reason to add an OpenAI key.
+Set only the credentials needed for the providers you choose.
 
 Keep credentials out of project files and prompts. Child environments are filtered, but CLI adapters retain their supported provider key variables. See [Sandbox](/concepts/sandbox#credentials-and-boundaries) for the limits of this protection.
 
-## Verify and launch
+## 4. Open the dashboard
 
-Run `setup` from the installation directory. It checks Bun, `node_modules`, `bun.lock` or `bun.lockb`, AI session availability, optional API keys, `tasks.yaml`, and `db.sqlite`. It does not check git. If your project has no task file, create one with `orchestos task init ./my-project`.
+If the installer already launched it, open `http://localhost:4242`. For a manual installation or a later session, run this from the OrchestOS checkout:
 
 ```bash
-orchestos setup
-orchestos dashboard
+bun run src/cli.ts dashboard
 ```
 
-Open `http://localhost:4242`. Use `orchestos dashboard --port 3000` for another port. Continue with [Quickstart](/quickstart) or [Configuration](/configuration).
+If the port is in use, add `--port 4250` and open `http://localhost:4250`. In **Dev**, use **Add or Upload Project → Open folder** when the dashboard loads.
+
+Use `bun run src/cli.ts setup` when diagnosing the installation. Run it from the checkout so it can find the dependency lockfile and installed packages. It also reports on CLI authentication, optional API keys, a task file, and the local database.
+
+Continue with [your first project change](/quickstart).
